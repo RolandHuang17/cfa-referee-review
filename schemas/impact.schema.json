@@ -15,7 +15,7 @@
         "required": ["league", "round", "home", "away", "issue", "case_no", "items"],
         "properties": {
           "league": {"type": "string", "minLength": 1},
-          "round": {"type": "integer"},
+          "round": {"type": ["integer", "string"], "minLength": 1},
           "home": {"type": "string", "minLength": 1},
           "away": {"type": "string", "minLength": 1},
           "issue": {"type": "integer"},
@@ -33,7 +33,8 @@
                                   "missed_penalty", "wrong_penalty_against",
                                   "missed_red_opponent", "wrong_red_self",
                                   "missed_yellow_opponent", "wrong_yellow_self",
-                                  "wrong_foul_called_self", "wrong_offside_self"]},
+                                  "wrong_foul_called_self", "missed_foul_called",
+                                  "wrong_offside_self"]},
                 "swing": {"enum": [1, -1, 0]},
                 "note": {"type": "string"}
               }

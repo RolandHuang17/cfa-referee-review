@@ -6,30 +6,12 @@
 404.html 走完整主题（topbar+明暗切换），GitHub Pages 自动用作 404 页。
 """
 
-import json
-from datetime import date
-
+from lib.atomic_json import write_generated
 from lib.pages import PAGES
-from lib.paths import DATA, SITE
+from lib.paths import SITE
 from lib.seo import SITE_URL, meta_tags
+from lib.site_stats import latest_issue_date
 from lib.theme import icon, inject_theme, topbar
-
-
-def latest_data_date() -> str:
-    """三赛季 cases 数据里最新一期评议日期（YYYYMMDD → ISO 日期），拿不到用今天。"""
-    latest = ""
-    for season in ("2026", "2025", "2024"):
-        path = DATA / f"cases-{season}.json"
-        if not path.exists():
-            continue
-        data = json.loads(path.read_text(encoding="utf-8"))
-        for issue in data.get("issues", []):
-            d = str(issue.get("date", ""))
-            if d.isdigit() and d > latest:
-                latest = d
-    if not latest:
-        return date.today().isoformat()
-    return f"{latest[:4]}-{latest[4:6]}-{latest[6:8]}"
 
 
 def build_sitemap(lastmod: str):
@@ -51,12 +33,12 @@ def build_sitemap(lastmod: str):
         + "\n".join(urls)
         + "\n</urlset>\n"
     )
-    (SITE / "sitemap.xml").write_text(xml, encoding="utf-8")
+    write_generated(SITE / "sitemap.xml", xml)
 
 
 def build_robots():
     txt = f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n"
-    (SITE / "robots.txt").write_text(txt, encoding="utf-8")
+    write_generated(SITE / "robots.txt", txt)
 
 
 _404_LINKS = [
@@ -131,11 +113,11 @@ def build_404():
 </html>
 """
     html = inject_theme(html, meta=meta_tags("404.html"))
-    (SITE / "404.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "404.html", html)
 
 
 def main():
-    lastmod = latest_data_date()
+    lastmod = latest_issue_date()
     build_sitemap(lastmod)
     build_robots()
     build_404()

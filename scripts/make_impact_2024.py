@@ -1,11 +1,7 @@
-# -*- coding: utf-8 -*-
-"""2024赛季错漏判影响标注 -> data/impact-2024.json（男子中超/中甲/中乙/足协杯）"""
+"""根据 2024 赛季复核记录生成影响标注。"""
 
-import json
-import re
+from lib.impact import ALL_LABELS, write_impact
 
-from lib.paths import DATA
-from lib.team_names import normalize_name
 
 IMPACT = {
     4: [
@@ -446,8 +442,6 @@ OUT_OF_SCOPE = {
     60: "女甲",
     88: "女超",
     92: "足协杯（女子）",
-    159: "三大球运动会",
-    160: "三大球运动会",
 }
 
 # 范围内但无法归因受损队：第1期为"结论摘要"式文章，判例三原文未载明对阵与防守方，
@@ -458,77 +452,12 @@ UNATTRIBUTABLE = {
 
 
 def main():
-    src = json.loads((DATA / "cases-2024.json").read_text(encoding="utf-8"))
-    cases = {c["seq"]: c for c in src["cases"]}
-    TYPE_LABEL = {
-        "denied_goal": "漏判进球（应有效）",
-        "opp_goal_should_disallow": "对方进球应无效",
-        "missed_penalty": "漏判点球（机会）",
-        "wrong_penalty_against": "错判点球",
-        "missed_red_opponent": "漏判对方红牌",
-        "wrong_red_self": "错判本队红牌",
-        "missed_yellow_opponent": "漏判对方黄牌",
-        "wrong_yellow_self": "错判本队黄牌",
-        "wrong_foul_called_self": "错判犯规",
-        "missed_foul_called": "漏判犯规",
-        "wrong_offside_self": "误判越位",
-    }
-    SWING = {"denied_goal": 1, "opp_goal_should_disallow": -1}
-
-    out = {
-        "scope": ["中超联赛", "中甲联赛", "中乙联赛", "中国足协杯"],
-        "type_labels": TYPE_LABEL,
-        "swing": SWING,
-        "match_notes": {},
-        "impacts": {},
-    }
-    skipped = []
-    for seq, items in IMPACT.items():
-        c = cases[seq]
-        assert c["referee_verdict"] == "wrong", seq
-        league = c["comp"]
-        if league not in out["scope"]:
-            skipped.append((seq, league))
-            continue
-        rnd = c.get("round", "")
-        rm = re.search(r"第(\d+)轮", rnd or "")
-        # 无"第X轮"格式的杯赛轮次（如足协杯"半决赛"）保留原文，比分键才能对上
-        round_no = int(rm.group(1)) if rm else (rnd or 0)
-        home = normalize_name(c["home"])
-        away = normalize_name(c["away"])
-        norm = []
-        for it in items:
-            team = normalize_name(it["team"])
-            assert team in (home, away), (seq, team, home, away)
-            norm.append(
-                {
-                    "team": team,
-                    "type": it["type"],
-                    "swing": SWING.get(it["type"], 0),
-                    "note": it["note"],
-                }
-            )
-        out["impacts"][str(seq)] = {
-            "league": league,
-            "round": round_no,
-            "home": home,
-            "away": away,
-            "issue": c["issue"],
-            "case_no": c["no"],
-            "match_note": "",
-            "items": norm,
-        }
-    assert not skipped, skipped
-    # 覆盖率护栏：范围内每条 wrong 判例必须被 IMPACT / OUT_OF_SCOPE / UNATTRIBUTABLE 之一覆盖
-    inscope = {
-        c["seq"]
-        for c in src["cases"]
-        if c["referee_verdict"] == "wrong" and c["comp"] in out["scope"]
-    }
-    covered = set(IMPACT) | set(OUT_OF_SCOPE) | set(UNATTRIBUTABLE)
-    assert inscope <= covered, sorted(inscope - covered)
-    path = DATA / "impact-2024.json"
-    path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    out = write_impact(
+        "2024",
+        IMPACT,
+        {**OUT_OF_SCOPE, **UNATTRIBUTABLE},
+        labels=ALL_LABELS,
+    )
     from collections import Counter
 
     matches = sorted(

@@ -1,5 +1,5 @@
 "use strict";
-const VERSION = "d5e91bac94eae656";
+const VERSION = "41799990b3d3c888";
 const SCOPE = new URL(self.registration.scope).pathname;
 const PREFIX = "cfa-site-" + encodeURIComponent(SCOPE) + "-";
 const CACHE = PREFIX + VERSION;

@@ -25,9 +25,6 @@ classifiers = [
     "Topic :: Education",
 ]
 
-# 依赖故意不写在这里：requirements-build.txt 是构建依赖的唯一权威源，下面的 build
-# extra 通过 [tool.setuptools.dynamic] 动态读取它。CI 装 requirements-build.txt，
-# 开发者装 ".[build]"，两条路径读的是同一个文件，版本永远不会漂移。
 dynamic = ["optional-dependencies"]
 
 [project.urls]
@@ -36,28 +33,35 @@ Repository = "https://github.com/RolandHuang17/cfa-referee-review"
 Issues = "https://github.com/RolandHuang17/cfa-referee-review/issues"
 Changelog = "https://github.com/RolandHuang17/cfa-referee-review/blob/main/CHANGELOG.md"
 
-# 这是一套管线脚本，不是可导入的库：scripts/ 靠 sys.path[0] 直接执行，从不被 pip 安装。
-# 显式声明零模块，否则 setuptools 的 flat-layout 自动发现会扫到 scripts/ site/ data/
-# assets/ tests/ .github/，要么报 "Multiple top-level packages discovered in a
-# flat-layout"，要么把 site/ 和 data/ 打进 wheel。
 [tool.setuptools]
 py-modules = []
 
 [tool.setuptools.dynamic]
 optional-dependencies = { build = { file = ["requirements-build.txt"] } }
 
-# lint 开 ruff 默认规则集（E4/E7/E9 pycodestyle 错误级 + F pyflakes）+ 统一 format。
-# 风格争议一律交给 formatter 定夺，不叠中文注释工程里没有共识的风格规则。
-# CI 与本地同跑 `ruff check` + `ruff format --check`（scripts tests）。
 [tool.ruff]
 target-version = "py39"
 extend-exclude = ["site", "data"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
+select = ["E4", "E7", "E9", "F", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"requests".msg = "请使用 lib.safe_http"
+"httpx".msg = "请使用 lib.safe_http"
+"aiohttp".msg = "请使用 lib.safe_http"
+"urllib.request".msg = "请使用 lib.safe_http"
+"urllib3".msg = "请使用 lib.safe_http"
+"http.client".msg = "请使用 lib.safe_http"
+"socket".msg = "请使用 lib.safe_http"
+"ftplib".msg = "请使用 lib.safe_http"
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/lib/safe_http.py" = ["TID251"]
 
 [tool.pytest.ini_options]
 minversion = "7.0"
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 python_files = ["test_*.py"]
 addopts = "-ra --strict-markers"

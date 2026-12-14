@@ -7,6 +7,7 @@
 （不内嵌、不本地化）。页头/chips/搜索/年份分组骨架来自 lib/pagelib.py。
 """
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
@@ -196,9 +197,7 @@ def build_page(data, zh=None):
         )
     tb = topbar(
         active="conmebol.html",
-        stats="stats-2026.html",
         brand_sub="南美 VAR 判例",
-        seasons=("2026", "2025", "2024"),
     )
     src_link = (
         f'<a href="{esc(data.get("source", ""))}" target="_blank" '
@@ -229,7 +228,7 @@ def build_page(data, zh=None):
         meta=meta_tags("conmebol.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "conmebol.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "conmebol.html", html)
     print(
         f"生成 {SITE / 'conmebol.html'}（{len(cases)} 案 / "
         f"{len({y for y, _ in group_by_year(cases, date_of=lambda c: (c.get('fecha') or c.get('date') or '')[-4:], fallback='其他')})} 个年份）"

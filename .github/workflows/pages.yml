@@ -32,6 +32,8 @@ jobs:
           ruff format --check scripts tests
       - name: Build static site
         run: python scripts/build_all.py
+      - name: Check committed build outputs
+        run: git diff --exit-code --stat -- site data
       - name: Verify project
         run: python -m pytest tests/ -q
       - uses: actions/upload-pages-artifact@v5

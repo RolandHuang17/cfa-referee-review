@@ -8,6 +8,7 @@
 
 import json
 
+from lib.atomic_json import write_generated
 from lib.paths import DATA, SITE
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar
@@ -50,10 +51,10 @@ HTML = r"""<!DOCTYPE html>
   .card3d{min-height:0;page-break-inside:avoid;margin-bottom:14px;perspective:none}
   .flip{transform:none !important;transition:none;min-height:0;display:flex;flex-direction:column}
   .cface{position:static;backface-visibility:visible;transform:none !important;min-height:0;
-    border-radius:0;border:1px solid #999;background:#fff;overflow:visible}
+    border-radius:0;border:1px solid var(--print-line);background:var(--paper);overflow:visible}
   .cface.back{border-top:none;margin-top:-1px}
   .cf-hint{display:none}
-  body{background:#fff;color:#000}
+  body{background:var(--paper);color:var(--black)}
 }
 </style>
 </head>
@@ -98,9 +99,7 @@ def main():
     ).replace("</", "<\\/")
     tb = topbar(
         active="cheatsheet.html",
-        stats="stats-2026.html",
         brand_sub="考点速查",
-        seasons=("2026", "2025", "2024"),
     )
     html = (
         HTML.replace("__CARDS__", cards_js)
@@ -110,7 +109,7 @@ def main():
     html = inject_theme(html, meta=meta_tags("cheatsheet.html"))
     SITE.mkdir(parents=True, exist_ok=True)
     out = SITE / "cheatsheet.html"
-    out.write_text(html, encoding="utf-8")
+    write_generated(out, html)
     print(
         f"生成 {out}（{len(data['cards'])} 张速查卡，{len(html.encode('utf-8')) / 1024:.0f} KB）"
     )

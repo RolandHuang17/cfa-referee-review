@@ -1,69 +1,26 @@
 # -*- coding: utf-8 -*-
-"""考题模式 → site/quiz.html（三赛季判例 + 统一尺度场景 随机出题、判分、错题本）。
-
-题库（build_bank）：
-  - 赛季判例：video_files 非空且 conclusion 非空（判例池，含「证据不足不予认定」）；
-    结构化正确答案取自 data/quiz-answers.json（gen_quiz_answers.py 产物，仅收 reviewed 条目，
-    未复核或无条目的题只出「复核结论」一问）。
-  - 尺度场景：data/scale.json 全部含视频场景（剔除「VAR 机制讲解」伪矩阵项），
-    官方 decision 矩阵多选判分。
-
-判分：判例题复核结论 1 分 + 判罚决定 1 分（有答案时）+ 纪律处分 1 分（有答案时）；
-尺度题满分 2 分（矩阵完全一致 2 / 无错选有漏选 1 / 有错选 0）。
-错题本：localStorage cfa.quiz.wrong（未满分自动记入，含上次错选），导出/导入 JSON。
-视频：本地相对路径 → onerror 换官方直链（CDN 拒 Referer，必须 no-referrer）→ 提示条；
-轻量版（cfa.lite）不出视频窗口，改官方链接。
-"""
+"""构建判例、统一尺度、VAR 问答和规则理论题库与离线考题页。"""
 
 import json
-from datetime import date
 
+from lib.atomic_json import write_generated
+from lib.issue_sources import SEASONS
+from lib.case_fields import C_LABELS, R_LABELS, competition, ordered_decisions
 from lib.crest_catalog import load_catalog, normalize_team
 from lib.paths import DATA, IFAB_JSON, IFAB_ZH_JSON, SCALE_JSON, SITE
 from lib.seo import meta_tags
-from lib.site_stats import is_quiz_case, is_quiz_scale
+from lib.site_stats import latest_issue_date, is_quiz_case, is_quiz_scale
 from lib.theme import icon, inject_theme, js_icons, topbar
 from lib.xlinks import resolve as resolve_xlinks
 
 WRONG_KEY = "cfa.quiz.wrong"
-# 与 build_scale.DECISION_ORDER 保持一致的展示顺序
-DECISION_ORDER = [
-    "不犯规",
-    "间接任意球",
-    "直接任意球",
-    "罚球点球",
-    "不出牌",
-    "黄牌",
-    "红牌",
-    "不越位犯规",
-    "干扰比赛",
-    "越位犯规",
-    "干扰对方队员",
-    "越位位置获得利益",
-]
-R_OPTIONS = [
-    ("playon", "不犯规（比赛继续）"),
-    ("directfk", "直接任意球"),
-    ("indirectfk", "间接任意球"),
-    ("penalty", "罚球点球"),
-    ("retake", "重罚球点球"),
-    ("goal_valid", "进球有效"),
-    ("goal_invalid", "进球无效"),
-]
-C_OPTIONS = [("none", "不出牌"), ("yellow", "黄牌"), ("red", "红牌")]
+R_OPTIONS = list(R_LABELS.items())
+C_OPTIONS = list(C_LABELS.items())
 V_OPTIONS = [
     ("correct", "支持原判"),
     ("wrong", "判罚错误"),
     ("pending", "证据不足不予认定"),
 ]
-COMP_ALIAS = {
-    "中超": "中超联赛",
-    "中甲": "中甲联赛",
-    "中乙": "中乙联赛",
-    "女超": "女超联赛",
-    "女甲": "女甲联赛",
-    "运动会": "全运会",
-}
 # VAR 协议题干扰项映射（人工指定：每题 4 选项、ans=正确项下标；正确项全部为官方答案）
 VAR_OPTS = {
     "q1": {
@@ -177,22 +134,16 @@ VAR_OPTS = {
 }
 
 
-def _comp(c):
-    comp = COMP_ALIAS.get(c.get("comp", ""), c.get("comp", ""))
-    if comp:
-        return comp
-    for k, v in (
-        ("中超", "中超联赛"),
-        ("中甲", "中甲联赛"),
-        ("中乙", "中乙联赛"),
-        ("女超", "女超联赛"),
-        ("女甲", "女甲联赛"),
-        ("足协杯", "中国足协杯"),
-        ("运动会", "全运会"),
-    ):
-        if k in c.get("match_info", ""):
-            return v
-    return ""
+def _separate_scale_keys(bank):
+    # 旧版 BANK 用后写的题覆盖同号题。它们保留原键，兼容已存错题与作答历史。
+    owners = {q["k"]: q["series"] for q in bank if q["t"] == "scale"}
+    keys = set()
+    for q in bank:
+        if q["t"] == "scale" and owners[q["k"]] != q["series"]:
+            q["k"] = f"sc-{q['s']}-{q['series']}-{q['id']}"
+        if q["k"] in keys:
+            raise ValueError(f"题库键重复：{q['k']}")
+        keys.add(q["k"])
 
 
 def build_bank():
@@ -204,7 +155,7 @@ def build_bank():
     catalog = load_catalog()
     teams = {item["name"]: item for item in catalog.values()}
     bank = []
-    for season in ("2026", "2025", "2024"):
+    for season in SEASONS:
         d = json.loads((DATA / f"cases-{season}.json").read_text(encoding="utf-8"))
         for c in d["cases"]:
             if not is_quiz_case(c):
@@ -216,7 +167,7 @@ def build_bank():
                 "issue": c["issue"],
                 "no": c["no"],
                 "seq": c["seq"],
-                "comp": _comp(c),
+                "comp": competition(c),
                 "round": c.get("round", ""),
                 "home": normalize_team(c.get("home", "")),
                 "away": normalize_team(c.get("away", "")),
@@ -267,14 +218,7 @@ def build_bank():
                                 "varrule": it.get("varrule", ""),
                                 "video": it["video"],
                                 "poster": it.get("poster", ""),
-                                "dec": sorted(
-                                    dec,
-                                    key=lambda x: (
-                                        DECISION_ORDER.index(x["label"])
-                                        if x["label"] in DECISION_ORDER
-                                        else 99
-                                    ),
-                                ),
+                                "dec": ordered_decisions(dec),
                             }
                         )
                         n_scale += 1
@@ -325,6 +269,7 @@ def build_bank():
                 }
             )
             n_theory += 1
+    _separate_scale_keys(bank)
     return bank, teams, n_scale, n_var, n_theory
 
 
@@ -332,7 +277,7 @@ def build_data():
     bank, teams, n_scale, n_var, n_theory = build_bank()
     n_case = sum(1 for b in bank if b["t"] == "case")
     return {
-        "cfg": {"wrongKey": WRONG_KEY, "built": date.today().isoformat()},
+        "cfg": {"wrongKey": WRONG_KEY, "latestIssue": latest_issue_date()},
         "bank": bank,
         "teams": teams,
         "opts": {"r": R_OPTIONS, "c": C_OPTIONS, "v": V_OPTIONS},
@@ -369,7 +314,7 @@ body{overflow:hidden}
 .qhead{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px}
 .qhead .match{font-size:16.5px;font-weight:600;font-family:var(--font-display);margin:0}
 .qmeta{font-size:12.5px;color:var(--muted)}
-.qvideo video{width:100%;max-width:820px;aspect-ratio:16/9;background:#000;border-radius:var(--r-md);display:block}
+.qvideo video{width:100%;max-width:820px;aspect-ratio:16/9;background:var(--black);border-radius:var(--r-md);display:block}
 .qvideo{position:relative;display:flex;justify-content:center}
 .qvideo .vkey-tip{right:calc(50% - 400px)}
 @media (max-width:880px){.qvideo .vkey-tip{right:10px}}
@@ -813,7 +758,7 @@ function renderHistory(){
 // ---------- 开始屏状态 ----------
 const sel = {mode:"practice", count:10, src:"all", seasons:new Set(), range:"all", timer:"off"};
 function renderSeasonChips(){
-  const seasons = ["2026","2025","2024"];
+  const seasons = __SEASONS__;
   document.getElementById("seasonChips").innerHTML =
     `<button class="chip on" data-s="">全部</button>` +
     seasons.map(s=>`<button class="chip" data-s="${s}">${s}</button>`).join("");
@@ -1493,14 +1438,14 @@ def main():
     )
     tb = topbar(
         active="quiz.html",
-        stats="stats-2026.html",
         brand_sub="考题模式",
-        seasons=("2024", "2025", "2026"),
+        seasons=tuple(reversed(SEASONS)),
         help_btn=False,
         lite_btn=True,
     )
     html = inject_theme(
         HTML.replace("__DATA__", data_js)
+        .replace("__SEASONS__", json.dumps(SEASONS, separators=(",", ":")))
         .replace("__ICONS__", js_icons())
         .replace("__TOPBAR__", tb)
         .replace("__I_UP__", icon("up", 14))
@@ -1511,7 +1456,7 @@ def main():
     )
     SITE.mkdir(parents=True, exist_ok=True)
     out = SITE / "quiz.html"
-    out.write_text(html, encoding="utf-8")
+    write_generated(out, html)
     print(
         f"生成 {out}（判例 {data['meta']['case']} 题 + 尺度场景 {data['meta']['scale']} 题 "
         f"+ VAR 协议 {data['meta']['var']} 题, {len(html.encode('utf-8')) / 1024:.0f} KB）"

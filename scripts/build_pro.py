@@ -9,6 +9,7 @@ USSF（ussoccer.com）视频页为 JS 渲染且新内容在 Learning Center（�
 页头/chips/搜索/年份分组骨架来自 lib/pagelib.py。
 """
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
@@ -146,9 +147,7 @@ def build_page(data):
         )
     tb = topbar(
         active="pro.html",
-        stats="stats-2026.html",
         brand_sub="美国 PRO & USSF",
-        seasons=("2026", "2025", "2024"),
     )
     src_link = (
         f'<a href="{esc(data.get("source", ""))}" target="_blank" '
@@ -187,7 +186,7 @@ def build_page(data):
         meta=meta_tags("pro.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "pro.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "pro.html", html)
     print(f"生成 {SITE / 'pro.html'}（{len(arts)} 篇索引）")
 
 

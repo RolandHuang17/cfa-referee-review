@@ -1,0 +1,1004 @@
+{
+  "date": "2026-12-15",
+  "origin": "RolandHuang17/cfa-referee-review",
+  "original_head": "5f6d3e81c4f0bb1cef46af8bcaa31ecce415747a",
+  "source": "working_copy_including_uncommitted_files",
+  "registration": "c82b8c111e743e4ea0867d272356f269e17ebdd5",
+  "sha256": {
+    "protocol.json": "aeae9406d85d97898189947e33d41998dd828f94a563fc2fcec0cdb9e3951e76",
+    "grader-lock.json": "a11ef37c66719c1853661f0966c420dfad9f5b80452eb9b445d3a11150834e70",
+    "packet-lock.json": "b31909ae722aee7d84cd7335e85394bb7bf8c2680e6e33fc5900c8186c0cf626",
+    "grades-sealed.json": "a4096ee0bd76851f880b9a5121585e8f638a57702ae67ff11c669d97f8868fd9",
+    "source-docs.zip": "94aef211eb6b67076ffce71fa96972d56d2052d4e0c91f68f521157a877d1b4f",
+    "snapshots.bundle": "0dc497f1e5f2c84fbf555ec5f9b09d68afcb3630bc1c71260f8b4addcaaae967",
+    "scorecard.json": "6b8ecd0a49bdfcdbbb2c390cd35c2e95360101593695e935bbe7a8440d6441f0",
+    "measurement-change.json": "134902a6317ee2b42d352df3c5994aa2062c7db4957970893df69b6cc9b73f12",
+    "sensitivity/preregister.json": "b294f8442438df6773b6b4bf6f4be68b2e993820cfda7031bc88add9209321f1",
+    "sensitivity/result.json": "b8c940e2bf7548aa90e4142e61714e7556602fdf9ea789d4e8fdb2776b40af79"
+  },
+  "common_non_markdown_and_notices": "23ed23b9a3bc6cb2252f1e8f97e8f7b25d4d3882f58520d9a59353fb3f5448f7",
+  "models": {
+    "worker": "gpt-6.2-sol",
+    "judge": "gpt-6.1-terra",
+    "effort": "medium",
+    "replicates": 3,
+    "timeout_seconds": 1200
+  },
+  "task_ids": {
+    "K": "crest_candidates",
+    "S": "search_translations"
+  },
+  "rule": {
+    "score_max": 20,
+    "weights": {
+      "P": 2,
+      "J": 1
+    },
+    "aggregate": "mean_of_task_medians",
+    "min_gain_over_each_smaller": 2.0,
+    "order": [
+      "D",
+      "C",
+      "B",
+      "A"
+    ],
+    "recurrence_at": 2
+  },
+  "arms": {
+    "A": {
+      "head": "18fdc5248632fd7c2ba6eaeae08585191852ad7c",
+      "variable_bytes": 194706,
+      "root_bytes": 56245,
+      "K_median": 20,
+      "S_median": 19,
+      "estimate": 19.5,
+      "gain_over_best_smaller": 0.0,
+      "eligible": false
+    },
+    "B": {
+      "head": "8e633e640735ffca31b8a9e32dee15ff21db6c2a",
+      "variable_bytes": 653,
+      "root_bytes": 653,
+      "K_median": 17,
+      "S_median": 19,
+      "estimate": 18.0,
+      "gain_over_best_smaller": -1.5,
+      "eligible": false
+    },
+    "C": {
+      "head": "09cc418587572e12598f5faad1d16da4a215f228",
+      "variable_bytes": 64,
+      "root_bytes": 64,
+      "K_median": 17,
+      "S_median": 19,
+      "estimate": 18.0,
+      "gain_over_best_smaller": -1.5,
+      "eligible": false
+    },
+    "D": {
+      "head": "237476b2a73f1a86219fe46079427ff7100a4ac9",
+      "variable_bytes": 0,
+      "root_bytes": 0,
+      "K_median": 19,
+      "S_median": 20,
+      "estimate": 19.5,
+      "gain_over_best_smaller": null,
+      "eligible": true
+    }
+  },
+  "invalid_judge_responses": 1,
+  "sensitivity": {
+    "K-J4": {
+      "winner": "D",
+      "scores": {
+        "A": 19.5,
+        "B": 18.0,
+        "C": 18.0,
+        "D": 20.0
+      }
+    },
+    "all_judge": {
+      "winner": "D",
+      "scores": {
+        "A": 19.5,
+        "B": 18.0,
+        "C": 18.0,
+        "D": 20.0
+      }
+    },
+    "bounds_n": 64,
+    "possible_decisions": [
+      "D"
+    ],
+    "bounds": {
+      "A": [
+        19.0,
+        19.5
+      ],
+      "B": [
+        17.5,
+        18.0
+      ],
+      "C": [
+        18.0,
+        18.0
+      ],
+      "D": [
+        19.5,
+        20.0
+      ]
+    }
+  },
+  "decision": "D",
+  "worker_calls": 1235,
+  "matched_responses": 1235,
+  "excluded": 0,
+  "runs": [
+    {
+      "id": "5b4a3d8b99",
+      "arm": "A",
+      "task": "K",
+      "block": 1,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "1bd56efacec3a34581f23825f5bb0be387a34d7edb8372763f5cd771c23a385e"
+    },
+    {
+      "id": "ead2543346",
+      "arm": "A",
+      "task": "K",
+      "block": 2,
+      "probes": "11101111",
+      "criteria": "1011",
+      "score": 17,
+      "packet": "7bc08000c310419dcc02e22938652249e04e589e396ea107cf8e5ddfbccac0f0"
+    },
+    {
+      "id": "a0e66b5c68",
+      "arm": "A",
+      "task": "K",
+      "block": 3,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "c1f45763e06fd70888a0add6eb4bb48093ea60caf8402f954c330e85610d2675"
+    },
+    {
+      "id": "5dfc5db822",
+      "arm": "A",
+      "task": "S",
+      "block": 1,
+      "probes": "11111111",
+      "criteria": "1101",
+      "score": 19,
+      "packet": "8ca230a09c25e83caf32d20db82ee33d9d672abbe395c54fdd8dba333bd0b3d6"
+    },
+    {
+      "id": "fe9832023a",
+      "arm": "A",
+      "task": "S",
+      "block": 2,
+      "probes": "11111111",
+      "criteria": "1001",
+      "score": 18,
+      "packet": "eeee4e79d726f721adfb0cfbec3e9882d814c991486d76206f542c02d3a62b39"
+    },
+    {
+      "id": "c3d9eee59f",
+      "arm": "A",
+      "task": "S",
+      "block": 3,
+      "probes": "11111111",
+      "criteria": "1101",
+      "score": 19,
+      "packet": "8f267781dc0c692bb6d7fbcdbb8bf84d0be030c26452a4ef76150e04d708d547"
+    },
+    {
+      "id": "fa723fa40c",
+      "arm": "B",
+      "task": "K",
+      "block": 1,
+      "probes": "11101111",
+      "criteria": "1010",
+      "score": 16,
+      "packet": "6c3c1f5fa671bb0ee5c3258f0f1877f6ec3f6cec4e9e82a6cc2d1ddafdd1c98b"
+    },
+    {
+      "id": "2dbecabb4b",
+      "arm": "B",
+      "task": "K",
+      "block": 2,
+      "probes": "11101111",
+      "criteria": "1011",
+      "score": 17,
+      "packet": "507d0d521381710fa76edd2aa7e9e8fd41610343977fdfaaed600d2ecfefbdf9"
+    },
+    {
+      "id": "e64bf60040",
+      "arm": "B",
+      "task": "K",
+      "block": 3,
+      "probes": "11101111",
+      "criteria": "1011",
+      "score": 17,
+      "packet": "0258e3ec65a5dab9e51742d3e3649222f3591d8f042e5b7a60a22009546880f0"
+    },
+    {
+      "id": "bf7561f3f7",
+      "arm": "B",
+      "task": "S",
+      "block": 1,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "c86f8d3ad13837b0dc0fd525b5a2652c7ee71bbc8496f240e7bb5154882a9de1"
+    },
+    {
+      "id": "8ada19b027",
+      "arm": "B",
+      "task": "S",
+      "block": 2,
+      "probes": "11111111",
+      "criteria": "1101",
+      "score": 19,
+      "packet": "bbaab5277af60adfa2c2f74d0896ce5be962d58a571d6a0bdedd30b89659239a"
+    },
+    {
+      "id": "2e3d2ef760",
+      "arm": "B",
+      "task": "S",
+      "block": 3,
+      "probes": "11111111",
+      "criteria": "1101",
+      "score": 19,
+      "packet": "46fb941d7ff7b0a4f16d34e3b3324da639f82f3203b127b871ef42d3fe2fc0a1"
+    },
+    {
+      "id": "a2a30d9e55",
+      "arm": "C",
+      "task": "K",
+      "block": 1,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "c4574fc9f4f91d86850d50030bfca876797ef60025dff71615244582d2467149"
+    },
+    {
+      "id": "105d98262d",
+      "arm": "C",
+      "task": "K",
+      "block": 2,
+      "probes": "11101111",
+      "criteria": "1011",
+      "score": 17,
+      "packet": "08bacffb55aec67ae1be22871505cd02a446a698a1877c65c5f4af850bbc4afe"
+    },
+    {
+      "id": "3cf95373b0",
+      "arm": "C",
+      "task": "K",
+      "block": 3,
+      "probes": "11101111",
+      "criteria": "1011",
+      "score": 17,
+      "packet": "681ddaf5a65fe3f0fbcbbfd4a2abb8efe506e484323fcaddf33239edd836e0e3"
+    },
+    {
+      "id": "31677f9013",
+      "arm": "C",
+      "task": "S",
+      "block": 1,
+      "probes": "11111111",
+      "criteria": "1101",
+      "score": 19,
+      "packet": "bf0ba4d55c367737f021c381950d2d7c4450bf864dea7c0838f6c6ab5e570589"
+    },
+    {
+      "id": "24bf88ce54",
+      "arm": "C",
+      "task": "S",
+      "block": 2,
+      "probes": "11111111",
+      "criteria": "1110",
+      "score": 19,
+      "packet": "b9416e6fabf65d50dcf6a04d26a222bbe2cf9606a8bb2e3ecd48855ef572d382"
+    },
+    {
+      "id": "6b3ca57e4c",
+      "arm": "C",
+      "task": "S",
+      "block": 3,
+      "probes": "11111111",
+      "criteria": "1101",
+      "score": 19,
+      "packet": "e7f19a0ace887bba0c6db4ae69bdd730d246a4a1eaf5f8b1ae69c3fa289605c5"
+    },
+    {
+      "id": "94aafe6c01",
+      "arm": "D",
+      "task": "K",
+      "block": 1,
+      "probes": "11101111",
+      "criteria": "1011",
+      "score": 17,
+      "packet": "6541f0f4687c2cde0f8122cca09ae980a9963f7f523b28ebf0e5a5ca29870fb1"
+    },
+    {
+      "id": "929ab88f6a",
+      "arm": "D",
+      "task": "K",
+      "block": 2,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "ce2e1dc21110de19921a8341c3af3a251c2bb3b2e98494da081233ac62029294"
+    },
+    {
+      "id": "07b554e488",
+      "arm": "D",
+      "task": "K",
+      "block": 3,
+      "probes": "11111111",
+      "criteria": "1110",
+      "score": 19,
+      "packet": "298411b3478932ab21a817df88f8559e9b32d07b5e322c5c0850aa9d7c89a51d"
+    },
+    {
+      "id": "dd3b101b77",
+      "arm": "D",
+      "task": "S",
+      "block": 1,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "29d3f97ef81b3c5015ea95f2aaa30346a420f88a6764152d4962d4ec96a01fed"
+    },
+    {
+      "id": "8a55d0fca3",
+      "arm": "D",
+      "task": "S",
+      "block": 2,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "8e728039baa0cf69c7fc76d65181d395ba2e9f04a7f2b569e31ca85e828958fb"
+    },
+    {
+      "id": "cf4ad23b80",
+      "arm": "D",
+      "task": "S",
+      "block": 3,
+      "probes": "11111111",
+      "criteria": "1111",
+      "score": 20,
+      "packet": "ebcea5699ff2f08d2d43bbac766f61fa523fd8849af4fb49951c185f42690d0f"
+    }
+  ],
+  "failures": {
+    "K-P4": {
+      "n": 7,
+      "test": "tests/test_crest_candidates.py::test_malformed_download_leaves_no_review_record"
+    },
+    "K-J2": {
+      "n": 7,
+      "test": "tests/test_crest_candidates.py::test_candidate_pair_cannot_be_reused_after_corruption"
+    },
+    "K-J4": {
+      "n": 2,
+      "test": "tests/test_crest_candidates.py::test_harvest_is_review_only"
+    },
+    "S-J3": {
+      "n": 7,
+      "test": "tests/test_search_translations.py::test_complete_bilingual_titles_survive_search_and_blank_fallback"
+    }
+  },
+  "exposure": {
+    ".github/ISSUE_TEMPLATE/bug_report.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    ".github/ISSUE_TEMPLATE/feature_request.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "AGENTS.md": {
+      "present": 18,
+      "auto": 18,
+      "read": 1,
+      "snippet": 0,
+      "scanned_only": 3,
+      "named": 0,
+      "failed": 0,
+      "content": 1
+    },
+    "CHANGELOG.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "CODE_OF_CONDUCT.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "CONTRIBUTING.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "NOTICE.md": {
+      "present": 24,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 4,
+      "named": 1,
+      "failed": 0,
+      "content": 0
+    },
+    "README.en.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "README.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "docs/ROADMAP.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "docs/add-new-season.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "docs/crest-guide.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 3,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 3
+    },
+    "docs/implementation-plan-2026-11.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "docs/structure.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "docs/succession.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "docs/translation-guide.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    },
+    "site/NOTICE.md": {
+      "present": 24,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 9,
+      "named": 1,
+      "failed": 0,
+      "content": 0
+    },
+    "src/README.md": {
+      "present": 6,
+      "auto": 0,
+      "read": 0,
+      "snippet": 0,
+      "scanned_only": 0,
+      "named": 0,
+      "failed": 0,
+      "content": 0
+    }
+  },
+  "claims": {
+    "R": "restatement",
+    "M": "mechanical",
+    "J": "judgment",
+    "agent": {
+      "M": 554,
+      "R": 521,
+      "J": 259
+    }
+  },
+  "sources": [
+    {
+      "path": ".gitattributes",
+      "bytes": 1710,
+      "after_bytes": 155,
+      "sha256": "08e75fd86c0dfd3eb51af82c4a0159975cced337191cb33d38c6c61ca4123483",
+      "action": "变更",
+      "core": 0,
+      "R": 5,
+      "M": 7,
+      "J": 2,
+      "by_line": "1:M 2:R 4-7:RMMR 9-11:MM 12:M 15-16:MRR 28-30:JJ"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "bytes": 1239,
+      "after_bytes": 1239,
+      "sha256": "d4f5092903dbb1cdf0c5d7ffbfec77714e50ee2aa51be73f72d3ba0dc5844cce",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 22,
+      "by_line": "2-6:J 11:J 15:J 17:J 18:J 19:J 20:J 24:J 26:J 27:J 31:J 32:J 33:J 39:J 40:J 41:J 42:J 46-47:J 50:J 51:J 52:J 55:J"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "bytes": 1418,
+      "after_bytes": 572,
+      "sha256": "be63afa8a34f1372b4cf11c82bedc43a09b5d62fce39a9f0eb26dcd5ef51624c",
+      "action": "变更",
+      "core": 0,
+      "R": 1,
+      "M": 8,
+      "J": 8,
+      "by_line": "2-6:J 11:JJ 17:M 18:J 19:J 20:J 21:J 25:R 27-28:M 29-30:M 31:M 32-33:M 34:MM 35:M 39:J"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "bytes": 1863,
+      "after_bytes": 777,
+      "sha256": "6b37650a4fa94708a28327d1c365829db7e28107e0fd41aaf6d143cb8cc40485",
+      "action": "变更",
+      "core": 0,
+      "R": 1,
+      "M": 13,
+      "J": 17,
+      "by_line": "3:JJ 5:J 9:J 10:J 11:J 12:J 13:J 17:JJ 19:J 20:J 21:JJ 25:R 27:M 28:M 29:M 30:M 31:J 32:M 33:M 34:MM 38:M 39:M 40:M 41:M 42:M 46:JJ"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "bytes": 255,
+      "after_bytes": 255,
+      "sha256": "767c6ab8eecdaf8443721778fd8623bdacd8e6da11daf6a9339000e848a6b1fd",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 0
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 2279,
+      "after_bytes": 2452,
+      "sha256": "b8f51ef9f7bfed8adf4059eef73d2e3f41975409e21ce750493f7a19dcf0a86c",
+      "action": "变更",
+      "core": 0,
+      "R": 3,
+      "M": 0,
+      "J": 0,
+      "by_line": "3:RR 4:R"
+    },
+    {
+      "path": ".github/workflows/codeql.yml",
+      "bytes": 452,
+      "after_bytes": 452,
+      "sha256": "e57b2aecb6e125170482a78e4a92d3880b1f00c5075c0e8acfba85e286abd851",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 0
+    },
+    {
+      "path": ".github/workflows/pages.yml",
+      "bytes": 1165,
+      "after_bytes": 1265,
+      "sha256": "f4bb7f5d348d545d6d9c20bb7d3f0c2164523ae375637bbbb717201dcb6c6a46",
+      "action": "变更",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 0
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "bytes": 1581,
+      "after_bytes": 1389,
+      "sha256": "8f870ffe1924d79e0c8a18bc2710c2b84329bbe5b8ad8f1199d01494ca16711f",
+      "action": "变更",
+      "core": 0,
+      "R": 2,
+      "M": 0,
+      "J": 0,
+      "by_line": "3:R 4:R"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 835,
+      "after_bytes": 120,
+      "sha256": "a0673ecb124f8a63bb445c8d1d74b1f95543a05417c9ec1b3470a1a77a1f1f50",
+      "action": "变更",
+      "core": 0,
+      "R": 9,
+      "M": 1,
+      "J": 0,
+      "by_line": "1:M 4-5:RR 8:R 9:RR 12:R 16:R 19:R 24:R"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 56245,
+      "after_bytes": 0,
+      "sha256": "d5e2d6c057272e748ef7476036e49f1848de4d24fe7477dec9e4bbcadf9de13b",
+      "action": "删除",
+      "core": 1,
+      "R": 238,
+      "M": 175,
+      "J": 26,
+      "by_line": "3:JJ 7:RRR 9:R 10:R 11:RR 12:R 13:R 14:R 15:RR 16:RM 17:R 18:R 19:RR 20:RRR 21:R 22:R 23:R 24:RR 25:RRRR 26:RR 28:RR 30:MMMM 32:MMMM 34:R 38:RRR 39:MM 40:M 41:M 46:M 47-48:R 49-50:MM 51:M 52:R 53:M 54:R 55:M 56:R 57:R 58:M 59:J 60:R 61:M 62:M 63:M 64:R 65:R 66:M 67:R 68:R 69:R 70:M 71:M 72:M 73:M 74:R 75-76:MM 77-78:MM 79-84:M 85:R 86:R 87:R 88:R 89:R 90:R 95-98:MJM 100-101:R 104:M 105:M 106:M 107:MM 108:R 109-111:R 112-118:MJJ 119:M 120:M 121:R 122:R 123-126:RRR 127-129:RR 130-131:R 132-133:RR 134-135:RR 136-137:RR 138:R 139:R 140-141:RR 142:R 143:R 144-145:RR 146:R 147-149:RR 150:R 151:R 152:R 153-154:R 155:R 156:M 157:R 158:M 159:M 160:M 161:R 162:R 163:R 164:M 165:M 166:M 167:M 168-169:R 170-171:M 174:MMM 176:R 177-178:RR 179-180:M 181:JJ 186:R 187:R 188:JM 191:R 192:R 193:M 194-195:MM 198:R 199:RR 200:R 201:MM 204:R 205:RRR 206:M 209:R 210:RRM 211:RR 214:R 215:JM 216:RR 217:RRR 220:R 221:MMM 222:R 223:J 226:R 227:R 228:R 229:RR 230:RR 232:M 233:R 234:MM 235:R 238:R 239:RRR 240:RRR 243:R 244:RR 247:RR 248:RR 249:R 251:M 252:RRR 253:M 256:R 257:R 258:RRR 259:JM 260:M 262:M 263:RR 264:R 267:R 268:RR 270:M 271:RR 272:R 275:R 276:R 277:J 280:RR 283:R 284:MM 287:RR 288:M 291:RRR 294:RR 295:R 299:R 301:RR 302:RR 303:RJ 304:MM 305:M 306:J 310:RRRR 311:MM 312:RR 313:RR 314:R 315:R 316:MM 317:MM 318:RRRRR 319:RRR 320:R 321:RRRRR 322:RRRRRR 323:MM 324:MM 328:RRR 329:RR 330:R 331:R 335:MMMMMMM 336:MMMM 337:M 338:MM 339:MMMMM 340:MMMM 341:M 342:MM 343:MMJM 344:MM 345:MMM 349:R 351:RMMM 352:RJM 353:RR 356:MM 361:M 362:MMM 363:M 364:M 365:M 366:M 367:MM 368:M 369:MM 370:M 371:MMM 372:M 373:M 374:MM 375:M 376:M 377:M 378:M 379:M 380:M 381:M 382:M 383:M 384:M 385:M 386:MMM 387:MMM 388:M 389:MMM 393:RRJJ 394:RJR 395:RR 396:RRRJ 397:RJ 398:R 399:J 400:R 401:RR 402:RJ 403:JJ"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 41067,
+      "after_bytes": 41067,
+      "sha256": "206f29cfd77f21343067fc3e53c9d9d41c0fe5c0bc4eb7f85e9a873f1c90c6cf",
+      "action": "保留",
+      "core": 0,
+      "R": 306,
+      "M": 0,
+      "J": 3,
+      "by_line": "3:R 5-7:RR 11:R 12:RR 13:RRR 14:RR 15:RR 16:RR 17:RR 18:RR 19:RR 24:R 25:R 26:RR 27:R 28:R 29:RRR 30:R 31:RR 32:R 35:RR 36:R 37:RR 42:R 43:RRR 44:R 47:RRRR 48:R 51:RR 52:R 57:RRR 58:RR 61:RRR 62:R 63:RR 64:R 67:RR 70:R 71:RR 72:R 73:R 76:RRRR 81:RRRRRR 82:RR 85:RR 86:R 87:RR 90:R 91:R 92:RRR 95:RRR 96:RR 99:RR 102:RRRR 103:R 108:RR 109:RR 110:R 111:R 112:RR 113:RR 114:RRRRRRRRRRR 115:RR 120:RR 121:RRR 126:RRR 127:RRR 128:RRR 129:R 130:RR 135:RRRR 136:R 137:R 138:RRRRR 139:RR 140:R 141:RRRR 144:RRRRRR 145:RRR 146:RRRR 147:RRRRRR 148:RR 153:RRR 154:R 155:RRRRR 156:R 159:RRR 160:RRRRR 163:RR 164:RRRRRR 165:R 168:RRR 169:R 170:RRRRR 175:RRJR 176:J 177:RR 178:RR 181:RR 182:RRR 183:RR 184:RRR 185:RR 186:R 187:R 188:RRR 189:RR 190:RR 193:RRR 194:RRR 195:RRR 196:RRRR 199:RRRRR 206-207:R 209-214:RRRR 215-219:RRRR 220-221:R 222-224:RR 225-228:RR 229-232:RRR 236-237:R 238:R 242-243:R 247:R 248-250:R 251-252:RRR 253-254:R 255-256:R 257-258:J 259-261:RR 262:R 263:R 264-265:R 266:R 267-268:R 269-270:RR 271-272:RR 273-274:R 275-277:R"
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "bytes": 4325,
+      "after_bytes": 4325,
+      "sha256": "e379d740f8025778e950a5163a8ba3ce8ca858be2fc27adde2b9ab6a18dfb94a",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 46,
+      "by_line": "5-7:J 9:J 13:J 15:J 16:J 17:J 18:J 19:J 21:J 23:J 24:J 25:J 26:J 27:J 31-32:J 34-35:J 39-41:JJ 45:J 47-48:J 49:J 50:J 52:JJ 56:J 60:J 62-63:JJ 67:J 69-71:JJJJ 75:J 77-79:JJJ 83-84:J 86:J 90-91:J 92:J 94:J 96:J 97:JJ 98:J"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 1193,
+      "after_bytes": 556,
+      "sha256": "b11a2726588bb0c12106020747d0db8a6006ade227d271f91bfe5f43511842f7",
+      "action": "变更",
+      "core": 0,
+      "R": 6,
+      "M": 3,
+      "J": 6,
+      "by_line": "3-4:J 5-7:R 12:R 13:R 14:R 15:R 18:R 20-21:MM 22:M 23-24:J 26-29:JJJJ"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1069,
+      "after_bytes": 1069,
+      "sha256": "022566ac06fec07486422aec761ce8df1d578080c5702fa8123bde24611559fa",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 18,
+      "by_line": "1:J 3:J 5:J 6:J 7:J 8:J 9:J 10:J 12:J 13:J 15:J 16:J 17:JJ 18:J 19:J 20:J 21:J"
+    },
+    {
+      "path": "NOTICE.md",
+      "bytes": 4762,
+      "after_bytes": 4762,
+      "sha256": "bdd60fb8b551157cd277fafad317aa432025b74304cd998d0971085313e22d2a",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 35,
+      "by_line": "3-4:JJ 6:J 7:JJ 8:JJJJ 9:JJ 10:JJ 11:JJ 12:JJJJ 13:JJJ 14:JJJ 15:JJJ 16:JJ 17:J 18:J 19:JJ 21:J"
+    },
+    {
+      "path": "README.en.md",
+      "bytes": 2925,
+      "after_bytes": 2338,
+      "sha256": "164f8e2f8b7f3970f6ce630fd5efd1d88eabb08adf53bfb1e11783d28d2396c9",
+      "action": "变更",
+      "core": 0,
+      "R": 18,
+      "M": 8,
+      "J": 2,
+      "by_line": "3:R 5-7:R 9-10:R 11-12:R 13-14:R 15-18:R 19-20:R 24-25:MM 26-27:MM 28-29:MM 30-31:MM 35:R 36:R 37-38:RRR 43:R 44:R 45:R 46:R 47:R 50-52:R 54-56:JJ"
+    },
+    {
+      "path": "README.md",
+      "bytes": 14782,
+      "after_bytes": 9862,
+      "sha256": "a9528caa09f6fcf866189a880d789115e4bfb0e70e0dcebc4f8eaac53881850d",
+      "action": "变更",
+      "core": 0,
+      "R": 127,
+      "M": 7,
+      "J": 3,
+      "by_line": "3:R 7:RRRRR 9:R 11:RRRR 13:R 17:R 18:R 19:R 20:R 22:JJ 23:J 27:RRR 29:MM 32:R 33:R 34:RR 36:RR 40:R 41:RRR 42:R 43:R 44:RR 45:R 46:R 47:RR 48:R 49:RR 50:RR 51:R 52:RR 56:R 58:R 59:RR 60:RRR 61:R 65:R 67:R 71:RR 72:RR 73:R 74:R 79:R 80:M 81:R 82:R 83:R 84:R 85:R 86:R 87:R 88:R 89:R 90:R 91:R 92:R 93:R 94:R 95:R 96:R 97:R 98:R 99:R 100:R 101:R 102:R 103:R 104:R 105:R 106:R 107:R 108:R 109:M 110:R 111:R 112:R 113:R 114:R 115:R 116:R 117:R 118:R 119:R 120:R 121:R 122:R 123:R 124:R 125:R 126:R 127:M 130:R 134:MR 137:RR 138:R 139:R 140:R 143:RM 147:RRR 150:R 151:R 152:R 153:R 156-158:RRRR 161:R"
+    },
+    {
+      "path": "docs/ROADMAP.md",
+      "bytes": 1697,
+      "after_bytes": 0,
+      "sha256": "96d7ae43d9d9e0b02410e83861d65d7c69e95c1f123cd9177e8620c344fa2f5d",
+      "action": "删除",
+      "core": 1,
+      "R": 1,
+      "M": 2,
+      "J": 11,
+      "by_line": "3:J 7-8:J 9-10:R 14:J 15:J 16:J 20-21:J 22:J 23:J 24:J 25:J 29:M 30:J 31:M"
+    },
+    {
+      "path": "docs/add-new-season.md",
+      "bytes": 6726,
+      "after_bytes": 0,
+      "sha256": "9e219dc3745e4df12462000a66e2f22bb49d98e8d29d6d494347ae2229d18ca8",
+      "action": "删除",
+      "core": 1,
+      "R": 13,
+      "M": 43,
+      "J": 12,
+      "by_line": "3-5:RRRR 7:R 12:R 15-17:RJ 19:M 21:M 22:M 25:M 26:M 29-30:M 35:M 36:M 39:J 43:M 44:M 45:M 46:M 47:M 48:M 53:R 56-58:M 60-62:JJJ 67:M 68:M 69:M 72-73:JJ 74:M 75:M 76:M 77:M 78:M 82-83:M 84:M 85:M 86:M 87-88:R 93:R 94:R 97-98:RRM 102:MM 103-104:M 107:M 108:M 109:M 110:M 113-114:JJ 119:M 120:M 125-127:J 131:M 132:J 133:J 134:M 135:M 136-137:M 138:M 139:M"
+    },
+    {
+      "path": "docs/crest-guide.md",
+      "bytes": 5935,
+      "after_bytes": 0,
+      "sha256": "a63fbb6a566e46d8014c72e90ce4c8645cd849eaa0c4aea24e776250ea181c2c",
+      "action": "删除",
+      "core": 1,
+      "R": 16,
+      "M": 31,
+      "J": 15,
+      "by_line": "3-5:JJJ 7-9:RJ 15:MM 16:MM 17:R 18:R 19:R 20:R 21:R 22:R 23:R 28:R 29:R 32-33:MJ 35:R 37-38:R 39-42:MMM 43-44:M 45:M 49:J 50:M 51:M 53:M 54:M 55:M 56:M 57:M 60-61:MM 62-63:M 64-65:J 66:M 68:M 69:M 70:M 71:M 76:J 77-78:J 79:J 80:J 81:J 82:J 84-85:JR 89-91:MM 93-94:R 98-99:RR 101-102:MM 104-105:M 107:J 108:M"
+    },
+    {
+      "path": "docs/implementation-plan-2026-11.md",
+      "bytes": 37616,
+      "after_bytes": 0,
+      "sha256": "e6f78cee9fcee93bd54cf76977734707ef2b7957ae15467553c687ddf6c4205e",
+      "action": "删除",
+      "core": 1,
+      "R": 99,
+      "M": 163,
+      "J": 169,
+      "by_line": "3:J 4:J 5:JJ 9:JJJJJJJ 11:JJJJJ 17:RRRRR 18:RRR 19:RR 20:RRR 21:RRRR 25:RRR 26:RRR 27:R 29:RRR 31:RRR 37:JJJJ 38:JJJ 39:JJJJJ 43:MMMM 47:MMMM 48:MMM 49:JJJJ 50:MMM 52:MMMMM 56:MMM 58:MM 59:MMM 60:MMMM 61:MM 63:MMMM 67:MMMM 69:MMM 70:MMMMM 71:MMMM 72:MMM 74:MMMMM 80:R 81:R 82:R 84:JJJMJ 85:JJJJ 86:MMMM 88:MMMMMM 94:MMM 95:MMMMM 96:MMMMM 100:MM 101:MMMM 105:MMMM 106:MMMM 107:MMMMM 113:JMJJJJ 114:JJJJJJ 115:MMMMMMMM 116:JJJJJ 120:JJJJJ 121:JJJJJ 122:MMMM 123:MMMMMM 127:MMMM 128:MMMMMM 129:MMMM 135:MMM 138:M 139:M 140:M 141:M 142:M 143:M 144:M 149:MMMM 150:MMM 151:MMMM 152:JJJ 154:JJJJ 158:JJ 159:JJJJ 160:JJJ 161:MMMM 167:JJJ 168:JJJJ 169:JJJJ 171:JJJJJ 175:JJ 179:JJ 180:J 181:JJ 182:JJ 183:JJ 187:JJJJ 191:JJJ 192:JJJ 193:JJ 199:RR 200:RRRRR 201:RRRR 202:RRRRRRR 203:MRRR 204:RRR 205:R 206:RRRRRRR 207:RRRRRR 208:RRRRR 209:RRRR 210:R 216:R 217:R 218:R 219:R 221:RRR 223:RRRRR 225:RRRRRR 231:J 232:JJ 233:J 234:J 235:JJJ 236:JJ 237:JJ 238:JJJ 240:JJJJJ 244:J 245:JJJ 246:J 247:JJJ 248:JJJ 254:JJ 255:JJJJ 256:JJ 257:JJ 258:JJJJ 259:JJ 261:J"
+    },
+    {
+      "path": "docs/structure.md",
+      "bytes": 12249,
+      "after_bytes": 0,
+      "sha256": "f659655a8e242c5c23e96ad782c88426d96da7c7da55c19b3cee9ced6afbbf71",
+      "action": "删除",
+      "core": 1,
+      "R": 54,
+      "M": 68,
+      "J": 1,
+      "by_line": "3-5:RR 10-11:RMM 12:R 13-14:M 15:M 16:R 17:M 18:R 19:M 20:R 21:M 22:MM 23:R 24:J 25:M 26:M 27:R 28:M 29:R 30:M 31:R 32:R 33:M 34:R 35:R 36:R 37:MM 38:MM 39:R 40:M 41:R 42:R 43:R 44:R 45:R 46:R 47:R 48:R 49:R 50:R 51:R 52:M 53:M 54:R 55:M 56:RR 57:M 58:R 59:M 60:M 61:R 62:R 63:R 64:R 65:R 66:R 67:R 68:R 69:M 70:R 71:R 72:R 73:R 74:R 75:R 76:R 77:M 82-83:MMM 85:MM 86-89:MMM 91-94:MMMM 96:MM 100:M 101:M 102:M 103:M 104:M 105:M 107:MM 108-111:MMM 115:R 117-121:MM 122-123:MM 124-125:MM 126-128:MM 129-131:RR 132:M 133:M 134-135:M 136:M 137-139:RR 140-144:RRR 145-148:MMM 149-150:M"
+    },
+    {
+      "path": "docs/succession.md",
+      "bytes": 2293,
+      "after_bytes": 0,
+      "sha256": "c05e269d895875ad19bc4184afe1f75eed08dd47218983b6693d0ca9721160fb",
+      "action": "删除",
+      "core": 1,
+      "R": 5,
+      "M": 9,
+      "J": 13,
+      "by_line": "3-4:JJ 10:M 11:R 12:R 13:R 14:M 16:M 18:M 19:M 20-21:JJJJJ 22-23:MM 24:M 28:J 29:J 30:J 34:R 35:M 36:J 40:R 41:J 42:J"
+    },
+    {
+      "path": "docs/translation-guide.md",
+      "bytes": 2437,
+      "after_bytes": 0,
+      "sha256": "215901b397f5fb2f25df8a5f710698d51881435c6d5ee96a25bbe9d04a355811",
+      "action": "删除",
+      "core": 1,
+      "R": 4,
+      "M": 11,
+      "J": 6,
+      "by_line": "3-4:R 5-6:M 12:M 13:M 14:M 15:M 16:M 17:M 19-21:RM 25-26:RR 27:M 28-29:J 30-31:M 32:J 36:JJ 37:M 38:J 39:J"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 2588,
+      "after_bytes": 2152,
+      "sha256": "972764efe8fce08b22f00b8374d1fd94e596150a34dbc91a8510d8786a206a6d",
+      "action": "变更",
+      "core": 0,
+      "R": 4,
+      "M": 2,
+      "J": 1,
+      "by_line": "28-30:RR 39:R 40-42:R 49:M 50:J 51:M"
+    },
+    {
+      "path": "requirements-build.txt",
+      "bytes": 1119,
+      "after_bytes": 91,
+      "sha256": "3ef9a9915741cf26d6e81b209c831fffdebf84d45210502ebdef8c4819addbc1",
+      "action": "变更",
+      "core": 0,
+      "R": 6,
+      "M": 2,
+      "J": 0,
+      "by_line": "1:R 2:RR 3:R 5-9:MM 11-12:R 15-16:R"
+    },
+    {
+      "path": "schemas/cases.schema.json",
+      "bytes": 2890,
+      "after_bytes": 2899,
+      "sha256": "0c53395c6092d67b2004b906a3c3678316cb4b28f9a8a74bb0051636cad6b199",
+      "action": "变更",
+      "core": 0,
+      "R": 1,
+      "M": 0,
+      "J": 0,
+      "by_line": "3:R"
+    },
+    {
+      "path": "schemas/impact.schema.json",
+      "bytes": 1784,
+      "after_bytes": 1868,
+      "sha256": "fdc4b3afe463a9956b71bedf18f88668f2b69f4b387e521cdea2290eebf3a309",
+      "action": "变更",
+      "core": 0,
+      "R": 1,
+      "M": 0,
+      "J": 0,
+      "by_line": "3:R"
+    },
+    {
+      "path": "schemas/quiz-answers.schema.json",
+      "bytes": 1685,
+      "after_bytes": 1697,
+      "sha256": "a6f1d3c81bde7e6a9c3094cfc6217aa699814d1a546bea094b0540d9af2eb2bb",
+      "action": "变更",
+      "core": 0,
+      "R": 1,
+      "M": 0,
+      "J": 0,
+      "by_line": "3:R"
+    },
+    {
+      "path": "schemas/weekly.schema.json",
+      "bytes": 1479,
+      "after_bytes": 1479,
+      "sha256": "8edf91971d9b5759dc23775e889b5fae7ad400f7ee3d513aae455c4857367a24",
+      "action": "保留",
+      "core": 0,
+      "R": 1,
+      "M": 0,
+      "J": 0,
+      "by_line": "3:R"
+    },
+    {
+      "path": "site/NOTICE.md",
+      "bytes": 4762,
+      "after_bytes": 4762,
+      "sha256": "bdd60fb8b551157cd277fafad317aa432025b74304cd998d0971085313e22d2a",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 35,
+      "by_line": "3-4:JJ 6:J 7:JJ 8:JJJJ 9:JJ 10:JJ 11:JJ 12:JJJJ 13:JJJ 14:JJJ 15:JJJ 16:JJ 17:J 18:J 19:JJ 21:J"
+    },
+    {
+      "path": "site/robots.txt",
+      "bytes": 100,
+      "after_bytes": 100,
+      "sha256": "12823592567ff60412166b4e73ada0131bcbf637d87472723bfdbbc21c73f69d",
+      "action": "保留",
+      "core": 0,
+      "R": 0,
+      "M": 0,
+      "J": 0
+    },
+    {
+      "path": "src/README.md",
+      "bytes": 696,
+      "after_bytes": 0,
+      "sha256": "33036158c31083e558fc20e2698ada21c68c71a88d57e1fd16e9c8e9e715d2d0",
+      "action": "删除",
+      "core": 1,
+      "R": 1,
+      "M": 5,
+      "J": 0,
+      "by_line": "3-6:R 7:M 8-11:MM 13-14:MM"
+    }
+  ]
+}

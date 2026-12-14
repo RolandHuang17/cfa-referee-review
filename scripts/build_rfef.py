@@ -14,6 +14,7 @@
 
 import json
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
@@ -148,7 +149,7 @@ html[data-rfef-es] p.es,html[data-rfef-es] h4.es{display:block}
   border-left:3px solid var(--brand);padding:2px 0 2px 10px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
 .vitem{margin:0}
-.vitem video{width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--r-md);display:block}
+.vitem video{width:100%;aspect-ratio:16/9;background:var(--black);border-radius:var(--r-md);display:block}
 .vitem figcaption{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:6px}
 .vitem .watch{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;width:100%;
   justify-content:center;aspect-ratio:16/9;border-radius:var(--r-md);
@@ -165,6 +166,12 @@ html[data-lite] .lite-banner{display:flex}
 .lite-banner a:hover{text-decoration:underline}
 html[data-lite] .vgrid{display:none}
 html[data-lite] .sit{font-size:15px}
+@media (max-width:640px){
+  .page-head-top{flex-direction:column}
+  .head-tools{flex-flow:row wrap;align-items:center;width:100%}
+  .head-filter{flex:1 1 208px;min-width:0}
+  .head-filter input{width:100%;min-width:0}
+}
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .gnavs{position:static;flex-direction:row;flex-wrap:wrap}
@@ -482,9 +489,7 @@ def build_page(data):
             )
     tb = topbar(
         active="rfef.html",
-        stats="stats-2026.html",
         brand_sub="RFEF 判罚标准",
-        seasons=("2026", "2025", "2024"),
         lite_btn=True,
     )
     src_link = (
@@ -505,7 +510,7 @@ def build_page(data):
         meta=meta_tags("rfef.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "rfef.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "rfef.html", html)
     print(
         f"生成 {SITE / 'rfef.html'}（{len(secs)} 栏目 / {n_items} 例 / {n_vids} 视频）"
     )

@@ -2,8 +2,11 @@
 """Shared, auditable team crest catalog used by all page builders."""
 
 import json
+import re
+from urllib.parse import urlsplit
 
-from lib.paths import ROOT, TEAMS_JSON
+from lib.paths import CRESTS_DIR, ROOT, TEAMS_JSON
+from lib.team_names import normalize_name
 
 
 def load_catalog():
@@ -12,49 +15,48 @@ def load_catalog():
 
 
 def normalize_team(name):
-    if not name:
-        return ""
-    teams = load_catalog()
-    aliases = payload_aliases()
-    return aliases.get(name, name) if name in teams or name in aliases else name
+    return normalize_name(name)
 
 
-def payload_aliases():
-    payload = json.loads(TEAMS_JSON.read_text(encoding="utf-8"))
-    aliases = {}
-    for team in payload["teams"].values():
-        for alias in team.get("aliases", []):
-            aliases[alias] = team["name"]
-        aliases[team["name"]] = team["name"]
-    return aliases
-
-
-def load_legacy_map():
+def verified_paths(catalog):
     return {
-        name: item["path"]
-        for name, item in load_catalog().items()
+        item["name"]: item["path"]
+        for item in catalog.values()
         if item.get("status") == "verified" and item.get("path")
     }
 
 
-def validate_catalog(catalog):
-    """返回人类可读的问题列表；空列表表示目录健全。
+def load_legacy_map():
+    return verified_paths(load_catalog())
 
-    由 scripts/fetch_crests.py（构建步骤，必须 hard-fail）与 tests/test_integrity.py
-    （完整性断言，必须一次报告全部问题）共用——两边此前各存一份、措辞还不一致。
-    """
+
+def validate_catalog(catalog):
     problems = []
     for item in catalog.values():
         name, status, path = item.get("name"), item.get("status"), item.get("path")
-        if status not in {"verified", "fallback"}:
+        if status == "fallback":
+            if path:
+                problems.append(f"文字徽章不应带图片路径: {name}")
+            continue
+        if status != "verified":
             problems.append(f"未知队徽状态: {name} -> {status}")
             continue
-        if status == "fallback":
-            continue
-        if not path or not path.startswith("assets/crests/"):
+        if not isinstance(path, str) or not re.fullmatch(
+            r"assets/crests/[^/\\:]+\.png", path
+        ):
             problems.append(f"队徽路径无效: {name} -> {path}")
-        elif not (ROOT / path).exists():
-            problems.append(f"队徽文件不存在: {name} -> {path}")
-        if not item.get("source_url") or not item.get("source_type"):
+        elif (
+            not (ROOT / path).is_file()
+            or (ROOT / path).resolve().parent != CRESTS_DIR.resolve()
+        ):
+            problems.append(f"队徽文件不存在或越界: {name} -> {path}")
+        kind = item.get("source_type")
+        source = item.get("source_url")
+        if not all(isinstance(x, str) and x.strip() for x in (kind, source)):
             problems.append(f"缺少来源元数据: {name}")
+        elif kind == "manual":
+            if not source.startswith("manual:") or not source[7:].strip():
+                problems.append(f"缺少手工来源标记: {name}")
+        elif urlsplit(source).scheme != "https" or not urlsplit(source).hostname:
+            problems.append(f"缺少 HTTPS 来源: {name}")
     return problems

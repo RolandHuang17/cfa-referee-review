@@ -2,6 +2,7 @@
 """共享视觉系统:设计 tokens/组件 CSS + 统一顶栏 + 明暗主题切换,注入全部生成页。
 页面专属布局写在各 builder 的 <style>;颜色/顶栏/按钮等一律走本模块。"""
 
+from lib.issue_sources import SEASONS
 from lib.paths import THEME_CSS
 
 THEME = THEME_CSS.read_text(encoding="utf-8")
@@ -98,9 +99,9 @@ def js_icons():
 def topbar(
     active="",
     right="",
-    stats="stats-2026.html",
+    stats=f"stats-{SEASONS[0]}.html",
     brand_sub="",
-    seasons=("2026", "2025", "2024"),
+    seasons=SEASONS,
     sb_btn=False,
     help_btn=False,
     lite_btn=False,

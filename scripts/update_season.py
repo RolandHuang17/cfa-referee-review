@@ -1,59 +1,36 @@
 # -*- coding: utf-8 -*-
-"""赛季增量更新一键编排：按 AGENTS.md「数据管线」的固定顺序串起各步骤。
-
-用法（仓库根执行）:
-  python scripts/update_season.py 2026                # 全流程：fetch → parse → … → test
-  python scripts/update_season.py 2026 --skip-fetch   # 官方页面已抓过，跳过第 1 步
-  python scripts/update_season.py 2026 --dry-run      # 只打印将执行的命令序列，不运行
-  python scripts/update_season.py 2026 --discover     # 全流程前先跑 enum_issues 探测新期 URL
-
-重建入口先在内存中解析、拆分第27期补充认定、分类并应用带原值检查的人工校订，
-全部成功后原子写入 cases JSON。后续顺序是 impact→目录→构建→测试。
-人工环节包括比分查证、需领域复核的判罚与视频核验。新期目前仍需同步两处 URL 表。
-
-安全说明：传给子进程的脚本名与参数全部来自下面的字面量步骤表；命令行输入只用于
-在三个常量表之间做 == 选择（choices 白名单 + 二次校验），不进入任何执行参数。
-子进程统一走 build_all.run()（列表参数、shell=False、check=True）。
-"""
+"""串行更新赛季。--dry-run 打印实际命令，--skip-fetch 从本地归档重建。"""
 
 import argparse
 
 from build_all import run
-
+from lib.issue_sources import SEASONS
 from lib.paths import ROOT
 
-# 公共收尾：impact 之后各赛季完全一致
-# （test 步骤存绝对路径——build_all.run 的 SCRIPTS / 绝对路径 按 pathlib 语义原样保留）
-_TAIL = [
-    ("generate_teams_catalog.py", [], "队伍目录重建"),
-    ("fetch_crests.py", [], "队徽目录校验"),
-    ("build_all.py", [], "全站重建"),
-    (str(ROOT / "tests" / "test_integrity.py"), [], "完整性断言"),
-]
-DISCOVER_STEP = ("enum_issues.py", [], "探测新期 URL（人工核对后写入两处 URL 表）")
+IMPACT_BUILDERS = {
+    "2024": "make_impact_2024.py",
+    "2025": "make_impact.py",
+    "2026": "make_impact_2026.py",
+}
 
-# 三赛季步骤表：全部字面量；顺序 = AGENTS.md 数据管线，勿调换
-_STEPS_2024 = [
-    ("fetch_issues.py", ["2024"], "抓取官方页面存档"),
-    ("rebuild_cases.py", ["2024"], "解析/拆分/分类/人工校订（候选验证后写入）"),
-    ("make_impact_2024.py", [], "错漏判影响标注"),
-] + _TAIL
-_STEPS_2025 = [
-    ("fetch_issues.py", ["2025"], "抓取官方页面存档"),
-    ("rebuild_cases.py", ["2025"], "解析/拆分/分类/人工校订（候选验证后写入）"),
-    ("make_impact.py", [], "错漏判影响标注"),
-] + _TAIL
-_STEPS_2026 = [
-    ("fetch_issues.py", ["2026"], "抓取官方页面存档"),
-    ("rebuild_cases.py", ["2026"], "解析/拆分/分类/人工校订（候选验证后写入）"),
-    ("make_impact_2026.py", [], "错漏判影响标注"),
-] + _TAIL
-TABLE = {"2024": _STEPS_2024, "2025": _STEPS_2025, "2026": _STEPS_2026}
+
+def plan(season: str, *, discover=False, skip_fetch=False):
+    if season not in SEASONS:
+        raise ValueError(f"未知赛季: {season}")
+    if discover:
+        yield "enum_issues.py", [], "探测新期，核对后登记到 lib.issue_sources"
+    if not skip_fetch:
+        yield "fetch_issues.py", [season], "抓取官方页面"
+    yield "rebuild_cases.py", [season], "重建并验证判例"
+    yield IMPACT_BUILDERS[season], [], "标注错漏判影响"
+    yield "generate_teams_catalog.py", [], "重建队伍目录"
+    yield "build_all.py", [], "重建全站"
+    yield str(ROOT / "tests" / "test_integrity.py"), [], "完整性检查"
 
 
 def main():
     ap = argparse.ArgumentParser(description="赛季增量更新一键编排")
-    ap.add_argument("season", choices=["2024", "2025", "2026"], help="赛季")
+    ap.add_argument("season", choices=SEASONS, help="赛季")
     ap.add_argument(
         "--skip-fetch", action="store_true", help="跳过 fetch_issues（页面已抓过）"
     )
@@ -62,19 +39,7 @@ def main():
         "--discover", action="store_true", help="先跑 enum_issues 探测新期 URL"
     )
     args = ap.parse_args()
-    if args.season == "2024":
-        steps = list(_STEPS_2024)
-    elif args.season == "2025":
-        steps = list(_STEPS_2025)
-    elif args.season == "2026":
-        steps = list(_STEPS_2026)
-    else:  # 白名单二次校验（defence in depth）
-        raise SystemExit(f"未知赛季: {args.season}")
-
-    if args.discover:
-        steps.insert(0, DISCOVER_STEP)
-    if args.skip_fetch:
-        steps = [st for st in steps if st[0] != "fetch_issues.py"]
+    steps = list(plan(args.season, discover=args.discover, skip_fetch=args.skip_fetch))
 
     print(f"=== {args.season} 赛季更新，共 {len(steps)} 步 ===")
     for i, (script, argv, desc) in enumerate(steps, 1):

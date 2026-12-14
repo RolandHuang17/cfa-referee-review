@@ -1,19 +1,10 @@
 # -*- coding: utf-8 -*-
-"""生成 site/search.html：全站统一搜索（一次入口搜全部 20 个页面的内容）。
-
-构建期把可搜索文档压成紧凑数组内联（[类型, 分组标签, 标题, 链接, 全文] 五元组），
-页面端纯 JS 子串匹配（中文无分词，indexOf 足够快）+ 来源分组过滤 + 命中上下文摘录。
-
-收录范围与体量控制：
-- 三赛季全部判例（desc/appeal/conclusion/tags/对阵，锚点直达判例卡）
-- 竞赛规则 24 章（html 剥标签全文，锚点直达章节）
-- 统一尺度 104 例（note+决定矩阵，锚点直达场景卡）
-- 国际资料：UEFA 判例 / IFAB FAQ / weekly 期目 / CONMEBOL / RFEF / HNS / PRO 文章
-  （索引保留当前入库的全部官方说明与译注）
-"""
+"""将可离线检索的五元组 [分组, 来源, 标题, 链接, 搜索文本] 内联到搜索页。"""
 
 import json
 import re
+from lib.atomic_json import write_generated
+from lib.issue_sources import SEASONS
 from lib.law_blocks import anchored_section
 
 from lib.paths import (
@@ -35,6 +26,7 @@ from lib.paths import (
     WEEKLY_ZH_JSON,
 )
 from lib.seo import meta_tags
+from lib.translations import faq_pair, ifab_block, hns_incident, text_or
 from lib.theme import inject_theme, js_icons, topbar
 
 # 类型标记：g=分组（case/law/scale/intl），l=显示名
@@ -62,6 +54,34 @@ def _load_laws():
     return _read(path).get("sections", [])
 
 
+def _faq_text(q, zh):
+    return " ".join(part[key] for part in (zh, q) if part for key in ("q", "a"))
+
+
+def _ifab_docs(source, zh):
+    for q in source.get("faq", []):
+        pair = faq_pair(zh, q["id"])
+        title = (pair or q)["q"]
+        yield (
+            f"IFAB FAQ {q['id'].upper()} · {title}",
+            f"faq-{q['id']}",
+            _faq_text(q, pair),
+        )
+    for group in ("sections", "extras"):
+        for doc in source.get(group, []):
+            translated = (zh.get(group) or {}).get(doc["id"]) or {}
+            title = text_or(translated.get("h"), doc["h"])
+            parts = [title, doc["h"]]
+            for block in doc.get("blocks", []):
+                heading, items = ifab_block(block, translated)
+                parts.extend((heading, block.get("h") or ""))
+                parts.extend(p["t"] for p in items)
+                parts.extend(p["t"] for p in block["items"])
+            for q in doc.get("faq", []):
+                parts.append(_faq_text(q, faq_pair(translated, q["id"])))
+            yield f"IFAB · {title}", doc["id"], " ".join(parts)
+
+
 def build_docs():
     docs = []
 
@@ -71,7 +91,7 @@ def build_docs():
             docs.append([g, label, title, url, (text or title).lower()])
 
     # 三赛季判例
-    for season in ("2026", "2025", "2024"):
+    for season in SEASONS:
         data = _read(DATA / f"cases-{season}.json")
         cat_names = {}
         for c in data.get("cases", []):
@@ -149,34 +169,8 @@ def build_docs():
                 f"uefa.html#u-{gi}c{i}",
                 f"{it.get('title', '')} {zh_title} {grp.get('name_cn', '')} {it.get('caption', '')}",
             )
-    # IFAB FAQ + 条款（中文层全文）
-    ifab, izh = _read(IFAB_JSON), _read(IFAB_ZH_JSON)
-    for q in ifab.get("faq", []):
-        zq = izh.get("faq", {}).get(q["id"], {})
-        add(
-            "intl",
-            "IFAB",
-            f"IFAB FAQ {q['id'].upper()} · {zq.get('q', q.get('q', ''))[:60]}",
-            f"ifab.html#faq-{q['id']}",
-            f"{zq.get('q', '')} {zq.get('a', '')}",
-        )
-    for sec in ifab.get("sections", []):
-        blocks = izh.get("sections", {}).get(sec["id"], {}).get("blocks", {})
-        parts = []
-        for b in sec.get("blocks", []):
-            zb = blocks.get(b.get("h") or "_head")
-            # _head 的值是裸 items 列表，命名子节是 {h, items}
-            items = zb if isinstance(zb, list) else (zb or {}).get("items", [])
-            for item in items or b.get("items", []):
-                parts.append(item.get("t", ""))
-        if parts:
-            add(
-                "intl",
-                "IFAB",
-                f"IFAB 协议 · {sec.get('h', '')}",
-                f"ifab.html#{sec['id']}",
-                " ".join(parts),
-            )
+    for title, anchor, text in _ifab_docs(_read(IFAB_JSON), _read(IFAB_ZH_JSON)):
+        add("intl", "IFAB", title, f"ifab.html#{anchor}", text)
     # weekly 期目（题名、译注和当前入库的完整说明）
     weekly, wzh = _read(WEEKLY_JSON), _read(WEEKLY_ZH_JSON)
     shows = weekly.get("shows", {})
@@ -216,26 +210,26 @@ def build_docs():
                     f"rfef.html#r-{it['id']}",
                     f"{zh} {it.get('situation_es', '')}",
                 )
-    # HNS（判例中文正文）
     hns, hzh = _read(HNS_JSON), _read(HNS_ZH_JSON)
     for r in hns.get("rounds", []):
+        zr = (hzh.get("rounds") or {}).get(str(r["id"])) or {}
         for inc in r.get("incidents", []):
-            zi = (
-                hzh.get("rounds", {})
-                .get(str(r.get("id", "")), {})
-                .get("incidents", {})
-                .get(str(inc.get("no", "")), {})
-            )
-            raw = zi.get("paras") or inc.get("paras", [])
-            paras = " ".join(
-                (it.get("t", "") if isinstance(it, dict) else str(it)) for it in raw
-            )
+            zi = hns_incident(zr, inc)
+            label = text_or(zr.get("title"), r["title"])
+            parts = [
+                r["title"],
+                inc.get("match"),
+                inc.get("type"),
+                text_or(zi.get("type")),
+            ]
+            parts.extend(p["t"] for p in zi.get("paras", []))
+            parts.extend(p["t"] for p in inc["paras"])
             add(
                 "intl",
                 "HNS",
-                f"{r.get('title', '')[:50]} · 判例{inc.get('no', '')}",
+                f"{label} · 判例{inc['no']} {inc.get('match') or ''}".strip(),
                 f"hns.html#hns-{r['id']}-{inc['no']}",
-                paras,
+                " ".join(filter(None, parts)),
             )
     # PRO 文章（外链官方页）
     pro = _read(PRO_JSON)
@@ -272,7 +266,7 @@ HTML = r"""<!DOCTYPE html>
 .sres a.sr{display:block;padding:13px 14px;border:1px solid var(--line);border-radius:var(--r-md);
   margin-bottom:10px;text-decoration:none;background:var(--card)}
 .sres a.sr:hover{border-color:var(--brand);transform:translateY(-1px)}
-.sr .t1{font-size:14.5px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.sr .t1{overflow-wrap:anywhere;font-size:14.5px;font-weight:600;color:var(--ink);margin-bottom:4px}
 .sr .t1 mark{background:transparent;color:var(--brand);font-weight:700}
 .sr .t2{font-size:12.5px;color:var(--muted);line-height:1.7}
 .sr .t2 mark{background:var(--amber-bg);color:inherit;border-radius:3px;padding:0 2px}
@@ -300,7 +294,7 @@ const DOCS = __DOCS__;
 const GROUPS = __GROUPS__;
 const IC = __ICONS__;
 let cur = "all", q = "", limit = 60;
-function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function rex(kw){ return new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"); }
 function renderBar(){
   document.getElementById("sbar").innerHTML = IC.search +
@@ -375,21 +369,19 @@ def main():
     groups_js = json.dumps(GROUPS, ensure_ascii=False, separators=(",", ":"))
     tb = topbar(
         active="search.html",
-        stats="stats-2026.html",
         brand_sub="全站搜索",
-        seasons=("2026", "2025", "2024"),
     )
     html = (
-        HTML.replace("__DOCS__", data_js)
-        .replace("__GROUPS__", groups_js)
+        HTML.replace("__GROUPS__", groups_js)
         .replace("__N__", str(len(docs)))
         .replace("__TOPBAR__", tb)
         .replace("__ICONS__", js_icons())
+        .replace("__DOCS__", data_js)
     )
     html = inject_theme(html, meta=meta_tags("search.html"))
     SITE.mkdir(parents=True, exist_ok=True)
     out = SITE / "search.html"
-    out.write_text(html, encoding="utf-8")
+    write_generated(out, html)
     by_group = {g: sum(1 for d in docs if d[0] == g) for g, _ in GROUPS}
     size = len(html.encode("utf-8")) / 1024
     print(f"生成 {out}（{len(docs)} 份文档 {by_group}，{size:.0f} KB）")

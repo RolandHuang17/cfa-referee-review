@@ -67,6 +67,9 @@ def meta_tags(page_file, extra_jsonld=None):
     p = by_file(page_file)
     url = f"{SITE_URL}/{page_file}"
     lines = []
+    if page_file.startswith("season-") or page_file == "quiz.html":
+        # Chromium 的媒体请求不遵循 video 元素上的 referrerpolicy。
+        lines.append('<meta name="referrer" content="no-referrer">')
     if page_file == "404.html":
         lines.append('<meta name="robots" content="noindex">')
     else:

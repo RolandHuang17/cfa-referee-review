@@ -9,6 +9,7 @@ RAP 判例内容在 Nextaur 登录墙后或已失效的下载包内，不可抓�
 
 import json
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
@@ -161,9 +162,7 @@ def build_page(data):
     )
     tb = topbar(
         active="rap.html",
-        stats="stats-2026.html",
         brand_sub="UEFA RAP 训练包",
-        seasons=("2026", "2025", "2024"),
     )
     src_link = (
         f'<a href="{esc(data.get("source", ""))}" target="_blank" '
@@ -184,7 +183,7 @@ def build_page(data):
         meta=meta_tags("rap.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "rap.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "rap.html", html)
     n = len(data.get("editions", []))
     print(
         f"生成 {SITE / 'rap.html'}（{n} 期索引 / {len(data.get('tools', []))} 个工具链接）"

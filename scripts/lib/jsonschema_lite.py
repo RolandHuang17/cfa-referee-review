@@ -2,7 +2,7 @@
 """JSON Schema 迷你校验器（纯 stdlib，支持 draft-07 子集）。
 
 只实现 schemas/ 目录实际用到的关键字：type / enum / pattern / required /
-properties / additionalProperties / items / minItems / minLength。
+properties / additionalProperties / items / minItems / minLength / minimum。
 刻意不实现 $ref/allOf/oneOf 等高级语义——本仓库的 schema 只作数据契约
 与 CI 护栏，不是通用校验器；引入完整实现违反零依赖约束。
 
@@ -38,6 +38,12 @@ def validate(instance, schema, path="$"):
     if types and not any(_type_ok(instance, name) for name in types):
         problems.append(f"{path}: 类型应为 {t}，实际 {type(instance).__name__}")
         return problems  # 类型不符时后续关键字没有意义
+    if (
+        "minimum" in schema
+        and _type_ok(instance, "number")
+        and instance < schema["minimum"]
+    ):
+        problems.append(f"{path}: 值 {instance} < minimum {schema['minimum']}")
     if "enum" in schema and instance not in schema["enum"]:
         problems.append(f"{path}: 取值 {instance!r} 不在枚举 {schema['enum']}")
     if (
@@ -70,10 +76,14 @@ def validate(instance, schema, path="$"):
         for key, value in instance.items():
             if key in props:
                 problems += validate(value, props[key], f"{path}.{key}")
-            elif schema.get("additionalProperties") is False:
-                problems.append(
-                    f"{path}: 多余字段 {key!r}（additionalProperties=false）"
-                )
+            else:
+                extra = schema.get("additionalProperties", True)
+                if extra is False:
+                    problems.append(
+                        f"{path}: 多余字段 {key!r}（additionalProperties=false）"
+                    )
+                elif isinstance(extra, dict):
+                    problems += validate(value, extra, f"{path}.{key}")
     if isinstance(instance, list) and "items" in schema:
         for i, item in enumerate(instance):
             problems += validate(item, schema["items"], f"{path}[{i}]")

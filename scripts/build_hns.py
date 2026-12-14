@@ -3,12 +3,14 @@
 
 数据来自 data/hns.json（fetch_hns.py 抓取提交）+ data/hns-zh.json（判例级中文译制层，
 paras 与原文 1:1 序号对齐，数量不齐整判例回退克罗地亚语并 ⚠）。每判例附官方
-YouTube 视频直链（跳官方页，不内嵌——硬约束 1）；认定徽章（correct/incorrect）
+YouTube 视频直链（跳官方页，不内嵌——纯链接模式）；认定徽章（correct/incorrect）
 由 fetch_hns.py 从委员会认定句归一提取。无内嵌第三方资源。
 页头/chips/搜索/年份分组骨架来自 lib/pagelib.py。
 """
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
+from lib.translations import aligned_items, hns_incident, text_or
 from lib.theme import inject_theme, topbar, icon
 
 from lib.pagelib import (
@@ -100,7 +102,7 @@ def render_body(inc, zinc, rid):
     zparas = (zinc or {}).get("paras", [])
     en_paras = inc.get("paras", [])
     body = ""
-    if zparas and len(zparas) == len(en_paras):
+    if aligned_items(en_paras, zparas):
         body += '<div class="cbody">'
         ul_open = False
         for zp in zparas:
@@ -161,14 +163,14 @@ def build_page(data, zh):
         rows = ""
         for r in yr_rounds:
             zr = zrounds.get(str(r["id"]), {})
-            ztitle = (zr or {}).get("title", "")
+            ztitle = text_or((zr or {}).get("title"))
             body = ""
             for inc in r.get("incidents", []):
-                zinc = (zr or {}).get("incidents", {}).get(str(inc.get("no")), {})
+                zinc = hns_incident(zr or {}, inc)
                 vlabel, vbadge = VERDICT.get(
                     inc.get("verdict", "other"), VERDICT["other"]
                 )
-                tzh = (zinc or {}).get("type") or inc.get("type") or ""
+                tzh = text_or(zinc.get("type"), inc.get("type") or "")
                 info = [
                     tzh,
                     f"{inc['minute']}′" if inc.get("minute") else "",
@@ -192,7 +194,8 @@ def build_page(data, zh):
                     tzh,
                     inc.get("minute"),
                     inc.get("referee"),
-                    " ".join(p.get("t", "") for p in (zinc or {}).get("paras", [])),
+                    " ".join(p["t"] for p in zinc.get("paras", [])),
+                    " ".join(p["t"] for p in inc["paras"]),
                 )
                 body += f"""<div class="ccard" id="hns-{r["id"]}-{inc["no"]}" data-verdict="{esc(inc.get("verdict", "other"))}" data-search="{blob}">
   <div class="chead"><span class="cmatch">{esc(inc.get("match") or "判例 " + str(inc.get("no")))}</span>
@@ -213,9 +216,7 @@ def build_page(data, zh):
         )
     tb = topbar(
         active="hns.html",
-        stats="stats-2026.html",
         brand_sub="克罗地亚评议",
-        seasons=("2026", "2025", "2024"),
     )
     src_link = (
         f'<a href="{esc(data.get("source", ""))}" target="_blank" '
@@ -246,7 +247,7 @@ def build_page(data, zh):
         meta=meta_tags("hns.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "hns.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "hns.html", html)
     print(
         f"生成 {SITE / 'hns.html'}（{len(rounds)} 轮 / {n_ok + n_bad} 判例已归一认定）"
     )

@@ -1,14 +1,7 @@
 # -*- coding: utf-8 -*-
-"""全站页面清单唯一权威源：文件名 + 标题 + 中文描述（SEO meta 用）。
+"""站点页面与 SEO 元数据。"""
 
-消费方：tests/test_integrity.py（页面存在性/自包含断言）、build_seo.py
-（sitemap.xml / robots.txt）、build_search.py（全站搜索收录范围）。
-新增页面只改这里一处，测试与发现层自动跟进——不要在任何消费方再复制文件清单。
-
-title/desc 在批次化改造中由 lib/seo.py 注入各页 <head>（meta/og/canonical）。
-priority/changefreq 仅供 sitemap；season 进行中的赛季 weekly，已收尾赛季 monthly。
-"""
-
+from lib.issue_sources import SEASONS
 from lib.site_stats import cheatsheet_count, counts, quiz_counts
 
 _COUNTS = counts()
@@ -202,7 +195,7 @@ PAGES = [
 PAGE_FILES = [p["file"] for p in PAGES]
 
 # 季节进行中的赛季（sitemap changefreq 与 feed 取「最新期」的依据）
-ACTIVE_SEASON = "2026"
+ACTIVE_SEASON = SEASONS[0]
 
 
 def by_file(name: str) -> dict:

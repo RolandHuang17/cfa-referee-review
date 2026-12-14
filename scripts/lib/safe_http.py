@@ -1,30 +1,41 @@
 # -*- coding: utf-8 -*-
 """安全HTTP模块：域名白名单 + HTTPS + DNS解析公网校验 + IP钉扎(防DNS rebinding) + 受限手动重定向"""
 
+from contextlib import closing
 import http.client
 import ipaddress
 import json
+import re
 import socket
 import ssl
 import time
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-ALLOWED_HOSTS = {
-    "www.thecfa.cn",
-    "videooss.thecfa.cn",
-    "imageoss.thecfa.cn",
-    "rest.thecfa.cn",
-    "www.uefa.com",  # UEFA Clear Line 判例库（fetch_uefa.py，节流抓取）
-    "www.card.rfef.es",  # 西班牙裁判委员会《Criterios Arbitrales》（fetch_rfef.py）
-    "www.dutchreferee.com",  # UEFA RAP 各期索引页（fetch_rap.py 核对）
-    "proreferees.com",  # 美国 PRO 评议周报（fetch_pro.py）
-    "hns.family",  # 克罗地亚足协 Sudačka analiza（fetch_hns.py）
-    "www.conmebol.com",  # 南美足联 Situación de Análisis VAR（fetch_conmebol.py）
-    "www.youtube.com",  # 全球周更评议节目 RSS/频道页（fetch_weekly.py；视频不下载只取元数据）
-    "www.theifab.com",  # IFAB《Laws of the Game》VAR 协议与统一尺度材料（fetch_ifab.py）
-    "uaf.ua",  # 乌克兰足协裁判委员会逐轮判例解读列表（fetch_weekly.py 文章型源）
-}
+ALLOWED_HOSTS = frozenset(
+    {
+        "zh.wikipedia.org",
+        "en.wikipedia.org",
+        "commons.wikimedia.org",
+        "upload.wikimedia.org",
+        "thumb.wikimedia.org",
+        "downloads.theifab.com",
+        "theifab.com",
+        "www.thecfa.cn",
+        "videooss.thecfa.cn",
+        "imageoss.thecfa.cn",
+        "rest.thecfa.cn",
+        "www.uefa.com",  # UEFA Clear Line 判例库（fetch_uefa.py，节流抓取）
+        "www.card.rfef.es",  # 西班牙裁判委员会《Criterios Arbitrales》（fetch_rfef.py）
+        "www.dutchreferee.com",  # UEFA RAP 各期索引页（fetch_rap.py 核对）
+        "proreferees.com",  # 美国 PRO 评议周报（fetch_pro.py）
+        "hns.family",  # 克罗地亚足协 Sudačka analiza（fetch_hns.py）
+        "www.conmebol.com",  # 南美足联 Situación de Análisis VAR（fetch_conmebol.py）
+        "www.youtube.com",  # 全球周更评议节目 RSS/频道页（fetch_weekly.py；视频不下载只取元数据）
+        "www.theifab.com",  # IFAB《Laws of the Game》VAR 协议与统一尺度材料（fetch_ifab.py）
+        "uaf.ua",  # 乌克兰足协裁判委员会逐轮判例解读列表（fetch_weekly.py 文章型源）
+    }
+)
 # DoH解析器固定为IP直连（无DNS依赖）；本机若开TUN代理，系统DNS返回fake-ip，
 # 因此一律走公共DNS取真实公网IP
 DOH_RESOLVERS = ["https://223.5.5.5/resolve", "https://8.8.8.8/resolve"]
@@ -78,15 +89,19 @@ def resolve_host(host: str, timeout=10):
     raise SecurityError(f"DoH解析失败: {host}: {last_err}")
 
 
-def _validate_url(url: str):
+def _validate_url(url: str, *, for_download=False):
     p = urlsplit(url)
     if p.scheme != "https":
         raise SecurityError(f"仅允许https协议: {url}")
     host = p.hostname
     if not host or host not in ALLOWED_HOSTS:
         raise SecurityError(f"主机不在白名单: {host}")
-    if p.username or p.password:
+    if for_download and host in {"www.uefa.com", "www.youtube.com"}:
+        raise SecurityError("该来源只允许索引并链接到官方页面")
+    if p.username is not None or p.password is not None:
         raise SecurityError("URL中不允许携带凭据")
+    if p.port not in (None, 443):
+        raise SecurityError("仅允许 HTTPS 默认端口")
     return p
 
 
@@ -114,11 +129,19 @@ def safe_urlencode(text: str) -> str:
     return quote(text, safe="")
 
 
-def safe_request(url: str, headers=None, method="GET", timeout=30, max_redirects=3):
+def safe_request(
+    url: str,
+    headers=None,
+    method="GET",
+    timeout=30,
+    max_redirects=3,
+    *,
+    for_download=False,
+):
     """返回 (status, headers, HTTPResponse, conn)。调用方负责 read/close。"""
     hops = 0
     while True:
-        p = _validate_url(url)
+        p = _validate_url(url, for_download=for_download)
         conn = _connect(p, timeout)
         path = p.path or "/"
         if p.query:
@@ -143,6 +166,8 @@ def safe_request(url: str, headers=None, method="GET", timeout=30, max_redirects
 
 def fetch_text(url: str, headers=None, timeout=30, retries=3):
     """GET并返回 (status, text)。自动重试。"""
+    if retries < 1:
+        raise ValueError("retries 至少为 1")
     last = None
     for i in range(retries):
         try:
@@ -185,66 +210,73 @@ def head_size(url: str, timeout=30):
     return None
 
 
+def _write_response(tmp, have, status, headers, resp, progress):
+    span = headers.get("content-range", "")
+    if status == 416:
+        if not have or span != f"bytes */{have}":
+            raise RuntimeError("服务端未确认断点文件完整")
+        return have
+    if status not in (200, 206):
+        raise RuntimeError(f"HTTP {status}")
+    size = headers.get("content-length")
+    total = int(size) if size is not None else None
+    if status == 206:
+        match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", span, re.I)
+        if not match:
+            raise RuntimeError("续传缺少完整 Content-Range")
+        first, last, length = map(int, match.groups())
+        if (
+            first != have
+            or not first <= last < length
+            or (total is not None and total != last - first + 1)
+        ):
+            raise RuntimeError("续传起点或长度不匹配")
+        total = length
+        limit = last + 1
+    else:
+        have = 0
+        limit = total
+    chunk = resp.read(1 << 17)
+    if not chunk:
+        raise RuntimeError("空响应")
+    done = have
+    with tmp.open("ab" if have else "wb") as f:
+        while chunk:
+            if limit is not None and done + len(chunk) > limit:
+                raise RuntimeError("响应大于声明长度")
+            f.write(chunk)
+            done += len(chunk)
+            if progress and total:
+                print(f"\r    {done / 1e6:.1f}/{total / 1e6:.1f}MB", end="", flush=True)
+            chunk = resp.read(1 << 17)
+    if total is not None and done != total:
+        raise RuntimeError(f"大小不符 {done}!={total}")
+    return done
+
+
 def download(url: str, dest: Path, headers=None, timeout=60, retries=5, progress=False):
     """断点续传下载。返回 (status, final_size)。已完整则跳过。"""
     import os
 
+    if retries < 1:
+        raise ValueError("retries 至少为 1")
+    _validate_url(url, for_download=True)
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
-    if dest.exists() and not tmp.exists():
+    if dest.is_file() and dest.stat().st_size and not tmp.exists():
         return 200, dest.stat().st_size  # 之前已完整下载
-    have = tmp.stat().st_size if tmp.exists() else 0
     for attempt in range(1, retries + 1):
         try:
             have = tmp.stat().st_size if tmp.exists() else 0
             h = dict(headers or {})
             if have:
                 h["Range"] = f"bytes={have}-"
-            status, hdrs, resp, conn = safe_request(url, headers=h, timeout=timeout)
-            if status == 416:  # 已下载完整但未改名
-                resp.close()
-                conn.close()
-                size = tmp.stat().st_size  # 先取大小再改名，replace 后 tmp 不存在
-                os.replace(tmp, dest)
-                return 200, size
-            if status not in (200, 206):
-                resp.close()
-                conn.close()
-                raise RuntimeError(f"HTTP {status}")
-            if status == 200 and have:  # 服务器不支持Range，重下
-                have = 0
-                tmp.unlink(missing_ok=True)
-            total = None
-            cr = hdrs.get("content-range")
-            cl = hdrs.get("content-length")
-            if cr and "/" in cr:
-                total = (
-                    int(cr.rsplit("/", 1)[-1])
-                    if cr.rsplit("/", 1)[-1].isdigit()
-                    else None
-                )
-            elif cl:
-                total = int(cl) + (have if status == 206 else 0)
-            mode = "ab" if status == 206 and have else "wb"
-            done = 0 if mode == "wb" else have
-            with open(tmp, mode) as f:
-                while True:
-                    chunk = resp.read(1 << 17)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    done += len(chunk)
-                    if progress and total:
-                        print(
-                            f"\r    {done / 1e6:.1f}/{total / 1e6:.1f}MB",
-                            end="",
-                            flush=True,
-                        )
-            resp.close()
-            conn.close()
-            if total and done != total:
-                raise RuntimeError(f"大小不符 {done}!={total}")
+            status, hdrs, resp, conn = safe_request(
+                url, headers=h, timeout=timeout, for_download=True
+            )
+            with closing(conn), closing(resp):
+                done = _write_response(tmp, have, status, hdrs, resp, progress)
             os.replace(tmp, dest)
             if progress:
                 print()
@@ -252,5 +284,6 @@ def download(url: str, dest: Path, headers=None, timeout=60, retries=5, progress
         except Exception as e:  # noqa: BLE001
             if progress:
                 print(f"\n    重试{attempt}: {e}")
+            if attempt == retries:
+                raise RuntimeError(f"下载失败(重试{retries}次): {url}") from e
             time.sleep(1.5 * attempt)
-    raise RuntimeError(f"下载失败(重试{retries}次): {url}")

@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
-"""球队名归一的唯一权威源（AGENTS 硬约束 6：新增 alias 只改这一处）。
-
-ALIASES 把赞助冠名/笔误变体/官方原文混用写法映射到标准队名：
-- generate_teams_catalog.py 用它从 cases-*.json 生成 teams.json（原名记入 aliases）
-- make_impact*.py 用它保证 impact 数据里的队名是归一化后名字（与 teams.json 标准名一致）
-- build_stats.py 构建时兜底再归一一次，防未来泄漏
-"""
+"""球队标准名和更名关系。"""
 
 ALIASES = {
     "广东广州豹": "广州豹",
@@ -36,4 +30,4 @@ PARENT = {"山西崇德荣海": "西安崇德荣海"}
 
 def normalize_name(name):
     """标准队名；未登记的原名原样返回（页面会渲染 "?" 徽章便于发现漏登）。"""
-    return ALIASES.get(name, name)
+    return ALIASES.get(name, name) if name else ""

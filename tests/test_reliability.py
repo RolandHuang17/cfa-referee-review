@@ -14,13 +14,14 @@ import fetch_hns  # noqa: E402
 import fetch_pro  # noqa: E402
 import fetch_weekly  # noqa: E402
 from lib.atomic_json import write_json  # noqa: E402
+from lib.issue_sources import SEASONS  # noqa: E402
 from lib.law_blocks import anchored_section  # noqa: E402
 from lib.paths import DATA  # noqa: E402
 from lib.source_cache import SourceCache  # noqa: E402
 from rebuild_cases import rebuild  # noqa: E402
 
 
-@pytest.mark.parametrize("season", ["2024", "2025", "2026"])
+@pytest.mark.parametrize("season", SEASONS)
 def test_rebuild_preserves_committed_cases(season):
     expected = json.loads((DATA / f"cases-{season}.json").read_text(encoding="utf-8"))
     assert rebuild(season) == expected
@@ -207,3 +208,20 @@ def test_hns_splits_inline_headings_without_paragraph_boundary():
     assert second["videos"] == ["lmnopqrstuv"]
     assert first["verdict"] == "correct"
     assert second["verdict"] == "incorrect"
+
+
+def test_noop_json_rebuild_preserves_order_but_not_type_changes(tmp_path):
+    path = tmp_path / "data.json"
+    original = b'{"b": 1, "a": [true]}'
+    path.write_bytes(original)
+    with mock.patch(
+        "lib.atomic_json.os.replace", side_effect=AssertionError("unchanged")
+    ):
+        write_json(path, {"a": [True], "b": 1}, ignore_key_order=True)
+    assert path.read_bytes() == original
+    write_json(path, {"a": [1], "b": 1}, ignore_key_order=True)
+    assert type(json.loads(path.read_bytes())["a"][0]) is int
+
+    # 节目等按 JSON 顺序显示的内容仍然允许单独调整顺序。
+    write_json(path, {"b": 1, "a": [1]})
+    assert list(json.loads(path.read_bytes())) == ["b", "a"]

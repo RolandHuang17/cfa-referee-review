@@ -8,6 +8,8 @@
 import json
 import re
 
+from lib.atomic_json import write_generated
+from lib.issue_sources import SEASONS
 from lib.seo import meta_tags
 from lib.theme import inject_theme, icon, js_icons, topbar
 
@@ -492,7 +494,6 @@ RULES_TEMPLATE = r"""<!DOCTYPE html>
 <title>足球竞赛规则 2026/27 · 简体中文</title>
 <style>
 /* ===== rules 页专属布局 (颜色/组件来自 data-cfa-theme 设计系统) ===== */
-:root{--fs:16px;--mark:rgba(255,214,90,.55)}
 body{font-size:var(--fs);line-height:1.9}
 .layout{display:grid;grid-template-columns:292px minmax(0,1fr);height:calc(100vh - var(--top-h));min-height:0}
 .sidebar{overflow-y:auto;background:var(--bg2);border-right:1px solid var(--line);padding:0 8px 20px}
@@ -530,15 +531,15 @@ main{overflow-y:auto;padding:22px 28px 60px;min-height:0}
 .content mark{background:var(--mark);padding:0 2px;border-radius:3px}
 /* —— 划词高亮 —— */
 mark.hl{padding:0 1px;border-radius:3px;cursor:pointer}
-mark.hl.hy{background:#ffe58f;color:#3d3200}
-mark.hl.hg{background:#b7ebc8;color:#0a4d24}
-mark.hl.hr{background:#ffc2b8;color:#7a1d10}
+mark.hl.hy{background:var(--highlight-yellow);color:var(--highlight-yellow-text)}
+mark.hl.hg{background:var(--highlight-green);color:var(--highlight-green-text)}
+mark.hl.hr{background:var(--highlight-red);color:var(--highlight-red-text)}
 #hlBar{position:fixed;z-index:80;display:none;gap:6px;background:var(--top-bg);border:1px solid var(--top-line);
   border-radius:var(--r-md);padding:6px 8px;box-shadow:var(--shadow)}
 #hlBar button{border:none;border-radius:6px;padding:4px 14px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit}
-#hlBar .by{background:#ffe58f;color:#5c4a00}
-#hlBar .bg{background:#b7ebc8;color:#0a4d24}
-#hlBar .br{background:#ffc2b8;color:#7a1d10}
+#hlBar .by{background:var(--highlight-yellow);color:var(--highlight-yellow-tool)}
+#hlBar .bg{background:var(--highlight-green);color:var(--highlight-green-text)}
+#hlBar .br{background:var(--highlight-red);color:var(--highlight-red-text)}
 /* —— 章节笔记 —— */
 .notebox{margin:0 0 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card2)}
 .notebox summary{cursor:pointer;padding:8px 14px;color:var(--brand);font-weight:600;user-select:none;display:flex;align-items:center;gap:6px}
@@ -728,7 +729,7 @@ function select(id, scroll=true){
     if (rel.length){
       box.innerHTML = `<span class="sr-k">相关判例分类</span>` + rel.map(r=>
         `<span class="sr-cat">${esc(r.name)}</span>` +
-        ["2026","2025","2024"].map(y=>
+        __SEASONS__.map(y=>
           `<a class="sr-s" href="season-${y}.html#cat-${r.id}" title="${y} 赛季·${esc(r.name)}判例">${y.slice(2)}</a>`).join("")
       ).join("");
       box.style.display = "";
@@ -1103,10 +1104,9 @@ def build_html_page(sections):
     tb = topbar(
         active="rules.html",
         right=right,
-        stats="stats-2026.html",
         brand_sub="2026/27 · 简体中文",
         sb_btn=True,
-        seasons=("2024", "2025", "2026"),
+        seasons=tuple(reversed(SEASONS)),
     )
     html = inject_theme(
         RULES_TEMPLATE.replace(
@@ -1116,13 +1116,14 @@ def build_html_page(sections):
                 "</", "<\\/"
             ),
         )
+        .replace("__SEASONS__", json.dumps(SEASONS, separators=(",", ":")))
         .replace("__ICONS__", js_icons())
         .replace("__TOPBAR__", tb)
         .replace("__I_BOOK__", icon("book", 30)),
         meta=meta_tags("rules.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    RULES_HTML.write_text(html, encoding="utf-8")
+    write_generated(RULES_HTML, html)
     print(f"生成 {RULES_HTML}  ({len(html.encode('utf-8')) / 1024:.0f} KB)")
 
 

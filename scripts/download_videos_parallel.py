@@ -1,7 +1,5 @@
 # -*- coding: utf-8 -*-
-"""并发(5线程)下载判例视频到 videos/{season}/，断点续传+重试
-用法: python download_videos_parallel.py 2024|2025
-"""
+"""按赛季并行下载判例视频，可断点续传。"""
 
 import json
 import sys
@@ -11,9 +9,9 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from lib.safe_http import download
 
-from lib.paths import DATA, LOCAL_LOGS, SITE_VIDEOS
+from lib.paths import LOCAL_LOGS, SITE_VIDEOS
+from lib.videos import season_videos
 
-LOCAL_LOGS.mkdir(parents=True, exist_ok=True)
 LOG = LOCAL_LOGS / "download_log.txt"
 LOCK = threading.Lock()
 
@@ -27,13 +25,8 @@ def log(msg):
 
 def main():
     season = sys.argv[1] if len(sys.argv) > 1 else "2025"
-    data = json.loads((DATA / f"cases-{season}.json").read_text(encoding="utf-8"))
-    jobs, seen = [], {}
-    for c in data["cases"]:
-        for url, fname in zip(c["video_urls"], c["video_files"]):
-            if url not in seen:
-                seen[url] = fname
-                jobs.append((url, fname))
+    jobs = season_videos(season)
+    LOCAL_LOGS.mkdir(parents=True, exist_ok=True)
     log(f"[{season}] 待下载 {len(jobs)} 个视频（去重后）")
 
     def job(url, fname):
@@ -62,7 +55,8 @@ def main():
     (LOCAL_LOGS / f"download-fail-{season}.json").write_text(
         json.dumps(fails, ensure_ascii=False), encoding="utf-8"
     )
+    return bool(fails)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

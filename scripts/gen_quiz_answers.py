@@ -1,47 +1,18 @@
 # -*- coding: utf-8 -*-
-"""起草考题模式答案库 data/quiz-answers.json（判例的结构化正确答案）。
+"""为未复核的判例起草考题答案。--apply-review 导入已审核的人工修订。"""
 
-官方数据只有「评议组认定」自由文本，没有结构化的正确判罚决定/红黄牌字段。
-本脚本按句子极性从结论提取草稿（漏判X→X为正确判罚；判罚X…错误/不应判X→X被否定），
-并用 desc（临场判罚，referee_verdict=correct 时即正确答案）与否定语境交叉验证：
-
-  r ∈ playon 不犯规(比赛继续) / directfk 直接任意球 / indirectfk 间接任意球 /
-      penalty 罚球点球 / goal_valid 进球有效 / goal_invalid 进球无效
-  c ∈ none 不出牌 / yellow 黄牌 / red 红牌
-
-置信度：high=支持原判且 desc 可识别临场判罚；medium=错漏判且结论肯定语境明确；
-low=靠兜底默认值。产出条目 reviewed=false —— **未校对的轴不出题**；校对流程：
-
-  1. 本脚本生成 data/local/quiz-review/review.tsv 全量对照表（gitignored）
-  2. 人工逐条复核后写 approved.txt（认可行：每行一个 key）与 overrides.tsv
-     （修正行：key\tr\tc，r/c 为 "-" 表示删除该轴）
-  3. python scripts/gen_quiz_answers.py --apply-review   → 回写 reviewed/修正值
-     （--approve-high 同时把全部 high 条目置 reviewed，须先抽样复核认可）
-
---recheck 只重建 reviewed!=true 的条目，人工成果不丢。
-"""
-
+import argparse
 import json
 import re
-import sys
 from datetime import date
 
+from lib.atomic_json import write_json
+from lib.case_fields import C_LABELS, R_LABELS
+from lib.issue_sources import SEASONS
 from lib.paths import DATA, LOCAL
 
-SEASONS = ("2024", "2025", "2026")
 OUT = DATA / "quiz-answers.json"
 REVIEW_DIR = LOCAL / "quiz-review"
-
-R_LABELS = {
-    "playon": "不犯规（比赛继续）",
-    "directfk": "直接任意球",
-    "indirectfk": "间接任意球",
-    "penalty": "罚球点球",
-    "retake": "重罚球点球",
-    "goal_valid": "进球有效",
-    "goal_invalid": "进球无效",
-}
-C_LABELS = {"none": "不出牌", "yellow": "黄牌", "red": "红牌"}
 
 # 候选优先级：进球判定 > 点球 > 任意球 > 比赛继续（同一叙述多命中时取语义重心）
 R_PRIORITY = [
@@ -343,7 +314,7 @@ def derive(conclusion, desc, verdict):
 def collect():
     """考题池：有视频且结论非空的判例。"""
     pool = []
-    for season in SEASONS:
+    for season in reversed(SEASONS):
         d = json.loads((DATA / f"cases-{season}.json").read_text(encoding="utf-8"))
         for c in d["cases"]:
             if c.get("video_files") and (c.get("conclusion") or "").strip():
@@ -351,7 +322,7 @@ def collect():
     return pool
 
 
-def draft_all(recheck=False):
+def draft_all():
     old = {}
     if OUT.exists():
         old = json.loads(OUT.read_text(encoding="utf-8")).get("answers", {})
@@ -359,7 +330,7 @@ def draft_all(recheck=False):
     answers, rows = {}, []
     for season, c in pool:
         key = f"{season}-{c['seq']}"
-        if recheck and old.get(key, {}).get("reviewed"):
+        if old.get(key, {}).get("reviewed"):
             answers[key] = old[key]
             continue
         r, cc, conf, why = derive(
@@ -380,6 +351,9 @@ def draft_all(recheck=False):
                 "；".join(why),
             )
         )
+    lost = {k for k, entry in old.items() if entry.get("reviewed")} - answers.keys()
+    if lost:
+        raise ValueError(f"题池丢失已复核条目: {sorted(lost)}")
     return answers, rows, pool
 
 
@@ -393,7 +367,7 @@ def write_out(answers):
         "cLabels": C_LABELS,
         "answers": answers,
     }
-    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_json(OUT, payload)
 
 
 def write_review_tsv(rows):
@@ -406,7 +380,7 @@ def write_review_tsv(rows):
     return tsv
 
 
-def apply_review():
+def apply_review(approve_high=False):
     """把 data/local/quiz-review/ 的人工校对成果回写进 quiz-answers.json。
 
     approved.txt: 每行一个 key，表示「核对无误，置 reviewed=true」
@@ -417,7 +391,7 @@ def apply_review():
     data = json.loads(OUT.read_text(encoding="utf-8"))
     answers = data["answers"]
     n_app = n_rej = n_ov = 0
-    if "--approve-high" in sys.argv:
+    if approve_high:
         for v in answers.values():
             if v.get("conf") == "high" and not v.get("reviewed"):
                 v["reviewed"] = True
@@ -450,10 +424,15 @@ def apply_review():
             if not line.strip() or line.startswith("key\t"):
                 continue
             parts = line.split("\t")
-            k, r, c = parts[0].strip(), parts[1].strip(), parts[2].strip()
+            if len(parts) < 3:
+                raise ValueError(f"缺少修订列: {line}")
+            k, r, c = (value.strip() for value in parts[:3])
+            if (r not in ("", "-") and r not in R_LABELS) or (
+                c not in ("", "-") and c not in C_LABELS
+            ):
+                raise ValueError(f"无效修订: {line}")
             if k not in answers:
-                print(f"⚠ overrides 指向不存在的 key: {k}")
-                continue
+                raise ValueError(f"修订指向不存在的判例: {k}")
             if r in ("", "-"):
                 answers[k].pop("r", None)
             elif r in R_LABELS:
@@ -474,10 +453,25 @@ def apply_review():
 
 
 def main():
-    if "--apply-review" in sys.argv:
-        apply_review()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--apply-review",
+        action="store_true",
+        help="读取 approved.txt、rejected.txt 和 overrides.tsv",
+    )
+    parser.add_argument(
+        "--approve-high", action="store_true", help="同时认可已抽样复核的高置信条目"
+    )
+    parser.add_argument(
+        "--recheck", action="store_true", help="仅重建未审核条目（默认行为）"
+    )
+    args = parser.parse_args()
+    if args.approve_high and not args.apply_review:
+        parser.error("--approve-high 需要 --apply-review")
+    if args.apply_review:
+        apply_review(args.approve_high)
         return
-    answers, rows, pool = draft_all(recheck="--recheck" in sys.argv)
+    answers, rows, pool = draft_all()
     write_out(answers)
     tsv = write_review_tsv(rows)
     print(

@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
-"""生成门户首页 index.html：三入口（2024/2025评议/竞赛规则）+ 得失盘点快捷入口
-纯静态单文件离线可用；数据计数从 data/*.json 读取；视觉走 data-cfa-theme 设计系统
-"""
+"""从已入库数据生成离线门户。"""
 
 import json
-from datetime import date
 
+from lib.atomic_json import write_generated
+from lib.issue_sources import SEASONS
 from lib.seo import jsonld_dataset, jsonld_website, meta_tags
-from lib.site_stats import cheatsheet_count, counts
+from lib.site_stats import latest_issue_date, cheatsheet_count, counts
 from lib.theme import inject_theme, icon, topbar
 
 from lib.paths import (
@@ -42,9 +41,7 @@ def load_stats():
     laws = json.loads(LAWS_JSON.read_text(encoding="utf-8"))
     secs = laws["sections"] if isinstance(laws, dict) else laws
     return {
-        "2026": season_stats("2026"),
-        "2025": season_stats("2025"),
-        "2024": season_stats("2024"),
+        **{year: season_stats(year) for year in SEASONS},
         "rules": {
             "sections": len(secs),
             "laws": sum(1 for s in secs if isinstance(s, dict) and s.get("law")),
@@ -56,7 +53,7 @@ def build_today_pool():
     """今日判例池：有视频且有认定原文的判例（与 quiz 判例池同口径），
     每条只留链接与展示所需的最小字段，页面端按日期确定性轮换。"""
     pool = []
-    for season in ("2026", "2025", "2024"):
+    for season in SEASONS:
         d = json.loads((DATA / f"cases-{season}.json").read_text(encoding="utf-8"))
         for c in d["cases"]:
             if not (c.get("video_files") and (c.get("conclusion") or "").strip()):
@@ -490,7 +487,7 @@ __TOPBAR__
     <a class="ecard c-weekly" style="--i:12" href="weekly.html">
       <div class="icon">__I_TV__</div>
       <h2>周更评议节目</h2>
-      <p class="desc">全球七档官方评议节目的结构化期目索引（苏格兰/土耳其/日本/英格兰/墨西哥/阿根廷/俄罗斯）：官方说明原文 + 中文译注，逐期跳官方观看。</p>
+      <p class="desc">按期查阅各地官方评议节目与文章，对照官方说明和中文译注，打开原片或原文。</p>
       <div class="nums">
         <div><b>__W_SHOWS__</b><span>节目</span></div>
         <div><b>__W_EPS__</b><span>期目</span></div>
@@ -577,7 +574,7 @@ __TOPBAR__
 
   <div class="foot">
     <p>本站为裁判员教学研究用途 · 判罚认定权属于中国足协裁判委员会评议组 · 规则文本版权归 IFAB，译文使用须遵守 <a href="NOTICE.md">版权声明</a></p>
-    <p>构建于 __BUILT__ · 打开本目录即可离线使用，视频请放在 videos/ 文件夹 · 纯在线访问（如 GitHub Pages）无需下载视频，选上方「轻量版」即可</p>
+    <p>足协评议收录至 __BUILT__ · 打开本目录即可离线使用，视频请放在 videos/ 文件夹 · 纯在线访问（如 GitHub Pages）无需下载视频，选上方「轻量版」即可</p>
   </div>
 </div>
 <script>
@@ -671,9 +668,8 @@ def main():
     today_pool = build_today_pool()
     tb = topbar(
         active="index.html",
-        stats="stats-2026.html",
         brand_sub="评议 · 规则 · 尺度统一",
-        seasons=("2024", "2025", "2026"),
+        seasons=tuple(reversed(SEASONS)),
     )
     subs = {
         "__I_FILM__": icon("film", 20),
@@ -712,7 +708,7 @@ def main():
         .replace("__N26_ISSUES__", str(s["2026"]["issues"]))
         .replace(
             "__VTOTAL__",
-            str(s["2026"]["videos"] + s["2025"]["videos"] + s["2024"]["videos"]),
+            str(sum(s[year]["videos"] for year in SEASONS)),
         )
         .replace("__N25__", str(s["2025"]["n"]))
         .replace("__W25__", str(s["2025"]["wrong"]))
@@ -758,14 +754,14 @@ def main():
         .replace("__Q_SCALE__", str(q_scale))
         .replace("__Q_VAR__", str(q_var))
         .replace("__Q_THEORY__", str(q_theory))
-        .replace("__BUILT__", date.today().isoformat()),
+        .replace("__BUILT__", latest_issue_date()),
         meta=meta_tags("index.html", extra_jsonld=[jsonld_website(), jsonld_dataset()]),
     )
     for k, v in subs.items():
         html = html.replace(k, v)
     SITE.mkdir(parents=True, exist_ok=True)
     out = SITE / "index.html"
-    out.write_text(html, encoding="utf-8")
+    write_generated(out, html)
     print(f"生成 {out}  ({len(html.encode('utf-8')) / 1024:.0f} KB)")
 
 

@@ -42,6 +42,8 @@ jobs:
           ruff format --check scripts tests
       - name: Build static site
         run: python scripts/build_all.py
+      - name: Check committed build outputs
+        run: git diff --exit-code --stat -- site data
       - name: Verify project
         run: python -m pytest tests/ -q
 
@@ -59,11 +61,16 @@ jobs:
           node-version: "22"
       - name: Build offline site
         run: python scripts/build_all.py
+      - name: Exercise file URL search in Chrome
+        run: python tests/check_file_site.py
       - name: Verify browser learning flow and offline upgrade
         run: |
           python tests/browser_server.py 8765 > /tmp/cfa-browser.log 2>&1 &
           python tests/browser_server.py 8876 > /tmp/cfa-offline.log 2>&1 &
-          npx --yes --package @playwright/cli@0.1.24 playwright-cli -s=ci open http://127.0.0.1:8765/quiz.html --browser=chrome
-          npx --yes --package @playwright/cli@0.1.24 playwright-cli -s=ci run-code --filename tests/browser_smoke.js
-          npx --yes --package @playwright/cli@0.1.24 playwright-cli -s=ci run-code --filename tests/browser_offline.js
-          npx --yes --package @playwright/cli@0.1.24 playwright-cli -s=ci close
+          cli=(npx --yes --package @playwright/cli@0.1.24 playwright-cli -s=ci)
+          "${cli[@]}" open http://127.0.0.1:8765/quiz.html --browser=chrome
+          trap '"${cli[@]}" close' EXIT
+          for suite in smoke contracts media offline; do
+            "${cli[@]}" run-code --filename "tests/browser_$suite.js" | tee "/tmp/cfa-$suite.log"
+            grep -q '^"PASS ' "/tmp/cfa-$suite.log"
+          done

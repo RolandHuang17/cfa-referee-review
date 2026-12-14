@@ -1,24 +1,8 @@
 # -*- coding: utf-8 -*-
-"""仓库路径常量的唯一权威源。
-
-任何脚本需要定位仓库内的目录或共享数据文件时，从这里 import，不要再自己拼
-`Path(__file__).resolve().parent.parent`——那正是本模块要消灭的 25 份拷贝。
-
-调用方式无关：CPython 把**脚本自身所在目录**（不是 cwd）放进 sys.path[0]，
-所以 `python scripts/foo.py`（cwd=仓库根）与 `cd scripts && python foo.py`
-都会得到 sys.path[0] = <repo>/scripts，`from lib.paths import ...` 两式皆通。
-唯一例外是 `python -m scripts.foo`（sys.path[0] 变成仓库根，lib 解析不到），
-但仓库内无人这样调用，CI 用的是 `python scripts/build_all.py`。
-
-命名禁令：本模块**不得**出现叫 OUT 或 BASE 的常量。OUT 在四个脚本里指四个
-不同的东西（laws.json / IFAB PDF / assets/crests ×2），BASE 在三个脚本里永远
-是 URL 而非路径。把这类名字收拢进来等于把要消灭的歧义重新造一遍。
-单脚本私有的输出路径（各自的 OUT_JSON、LOG、VID_DIR 等）同理不收拢。
-"""
+"""仓库共享路径。"""
 
 from pathlib import Path
 
-# scripts/lib/paths.py -> parents[0]=scripts/lib, [1]=scripts, [2]=仓库根
 ROOT = Path(__file__).resolve().parents[2]
 
 SCRIPTS = ROOT / "scripts"
@@ -26,15 +10,12 @@ SRC = ROOT / "src"
 THEME_CSS = SRC / "theme.css"
 
 # GitHub Pages 发布根（.github/workflows/pages.yml 的 path: site）。
-# 必须自包含：CSS/JS/数据全部内联，页面运行时零外部依赖。
 SITE = ROOT / "site"
 SITE_ASSETS = SITE / "assets"
 SITE_VIDEOS = SITE / "videos"
 
-# "assets/crests/" 这个前缀被写死在 data/teams.json 与完整性断言里，改不得。
 ASSETS = ROOT / "assets"
 CRESTS_DIR = ASSETS / "crests"
-# build_all 每次整目录重建 site/assets，尺度海报必须落在根 assets/ 才不会被冲掉。
 SCALE_POSTERS = ASSETS / "scale"
 RULES_IMG_DIR = ASSETS / "rules"
 
@@ -69,8 +50,6 @@ HNS_JSON = (
 HNS_ZH_JSON = DATA / "hns-zh.json"  # HNS 中文译制层（与 HNS_JSON 并存，勿互相覆写）
 ISSUES = DATA / "issues"
 
-# 本机专用：原始材料、抓取缓存、截图、日志。整个 data/local/ 被 git 忽略，
-# clone 下来是空的——凡往这里写文件的脚本都必须自己 mkdir(parents=True)。
 LOCAL = DATA / "local"
 LOCAL_LOGS = LOCAL / "logs"
 SHOTS = LOCAL / "shots"

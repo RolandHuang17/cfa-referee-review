@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "按联赛、轮次、主队和客队索引的已核比分",
+  "type": "object",
+  "required": ["scores"],
+  "properties": {
+    "scores": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["h", "a", "source"],
+        "properties": {
+          "h": {"type": "integer", "minimum": 0},
+          "a": {"type": "integer", "minimum": 0},
+          "source": {"type": "string", "minLength": 1},
+          "source_url": {"type": "string", "pattern": "^https?://"},
+          "date": {"type": "string"},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

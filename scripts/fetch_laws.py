@@ -6,7 +6,6 @@
 from lib import safe_http as S
 from lib.paths import IFAB_PDF
 
-S.ALLOWED_HOSTS |= {"downloads.theifab.com", "theifab.com", "www.theifab.com"}
 
 URL = "https://downloads.theifab.com/downloads/laws-of-the-game-202627-traditional-chinese-single-pages?l=en"
 

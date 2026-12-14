@@ -12,16 +12,17 @@
 
 import json
 import sys
-from datetime import date
 
+from lib.atomic_json import write_generated
 from lib.crest_catalog import load_catalog
+from lib.impact import GOAL_DELTA, LABELS, has_score, match_key
 from lib.seo import meta_tags
 from lib.team_names import normalize_name
 from lib.theme import inject_theme, js_icons, topbar
 
 from lib.issue_notes import ISSUE_NOTES, title_wrong_count
 from lib.paths import DATA, SITE
-from lib.site_stats import counts
+from lib.site_stats import latest_issue_date, counts
 
 _COUNTS = counts()
 
@@ -55,22 +56,7 @@ SEASONS = {
     },
 }
 
-# type -> (本队进球修正, 对方进球修正)
-GOAL_DELTA = {"denied_goal": (1, 0), "opp_goal_should_disallow": (0, -1)}
-
-TYPE_LABEL = {
-    "denied_goal": "漏判进球（应有效）",
-    "opp_goal_should_disallow": "对方进球应无效",
-    "missed_penalty": "漏判点球（机会）",
-    "wrong_penalty_against": "错判点球",
-    "missed_red_opponent": "漏判对方红牌",
-    "wrong_red_self": "错判本队红牌",
-    "missed_yellow_opponent": "漏判对方黄牌",
-    "wrong_yellow_self": "错判本队黄牌",
-    "wrong_foul_called_self": "错判犯规",
-    "wrong_offside_self": "误判越位",
-    "missed_foul_called": "漏判犯规（漏吹）",
-}
+TYPE_LABEL = {**LABELS, "missed_foul_called": "漏判犯规（漏吹）"}
 TYPE_LABEL_BENEFIT = {
     "denied_goal": "取消对方应得进球",
     "opp_goal_should_disallow": "获得应无效进球",
@@ -131,7 +117,7 @@ def build_matches(impact, scores, cmap):
         # 归一化兜底：数据层应已存标准名（test_integrity 强制），这里再保一道，
         # 防未来泄漏导致页面查不到队徽、与 season 页队名不一致
         home, away = normalize_name(imp["home"]), normalize_name(imp["away"])
-        key = f"{imp['league']}|{imp['round']}|{home}|{away}"
+        key = match_key(imp["league"], imp["round"], home, away)
         m = matches.setdefault(
             key,
             {
@@ -153,9 +139,7 @@ def build_matches(impact, scores, cmap):
 
     for key, m in matches.items():
         sc = scores.get(key)
-        if sc and (
-            (sc.get("source") or "").strip() == "待补" or "h" not in sc or "a" not in sc
-        ):
+        if not has_score(sc):
             sc = None
         m["score"] = (
             {
@@ -523,7 +507,7 @@ def build_data(season):
             type_counts[i["type"]] = type_counts.get(i["type"], 0) + 1
 
     data = {
-        "built": date.today().isoformat(),
+        "latestIssue": latest_issue_date(season),
         "season": season,
         "page": SEASONS[season]["page"],
         "issueDesc": SEASONS[season]["issueDesc"],
@@ -611,7 +595,7 @@ main{padding:20px 0 60px}
 .teamcard:hover{border-color:var(--brand)}
 .thead{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;cursor:pointer;user-select:none}
 .thead h3{margin:0;font-size:18px;display:flex;align-items:center}
-.thead .crest{background:#fff;border-radius:4px;height:24px}
+.thead .crest{background:var(--paper);border-radius:4px;height:24px}
 .thead .lg{font-size:12.5px;color:var(--brand);background:var(--info-bg);border-radius:6px;padding:1px 9px}
 .thead .tot{color:var(--muted);font-size:13.5px}
 .thead .arrow{margin-left:auto;color:var(--faint);transition:transform .15s;font-size:12px}
@@ -663,7 +647,7 @@ __TOPBAR__
     <h1>__SEASON__赛季官方认定错漏判 · 各队得失盘点</h1>
     <div class="sub">
       仅统计男子中超/中甲/中乙/足协杯 · 依据评议组认定结论与最终比分修正比对 ·
-      数据生成于 __BUILT__ · <a href="__PAGE__">← 返回判例合集</a>
+      本赛季评议收录至 __BUILT__ · <a href="__PAGE__">← 返回判例合集</a>
     </div>
     <div class="statbar" id="statbar"></div>
   </div>
@@ -916,14 +900,14 @@ def build_season(season):
         html.replace("__SEASON__", season)
         .replace("__PAGE__", cfg["page"])
         .replace("__ISSUEDESC__", cfg["issueDesc"])
-        .replace("__BUILT__", date.today().isoformat())
+        .replace("__BUILT__", latest_issue_date(season))
         .replace("__TREND_ISSUES__", trend_issues_svg)
         .replace("__TREND_CATS__", trend_cats_svg)
         .replace("__ISSUE_COUNTS__", issue_counts_table(season))
     )
     SITE.mkdir(parents=True, exist_ok=True)
     out = SITE / cfg["out"]
-    out.write_text(html, encoding="utf-8")
+    write_generated(out, html)
     ov = data["overview"]
     print(f"[{season}] 生成 {out} ({len(html.encode('utf-8')) / 1024:.0f} KB)")
     print(
@@ -935,7 +919,7 @@ def build_season(season):
 
 
 def main():
-    seasons = sys.argv[1:] or ["2026", "2025", "2024"]
+    seasons = sys.argv[1:] or list(SEASONS)
     for season in seasons:
         if season not in SEASONS:
             raise SystemExit(f"未知赛季: {season}（可选: {'/'.join(SEASONS)}）")

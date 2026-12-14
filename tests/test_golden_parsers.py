@@ -1,17 +1,5 @@
 # -*- coding: utf-8 -*-
-"""解析器 golden 回归：直接消费 data/issues/ 归档 HTML 与提交版 cases JSON。
-
-两类断言，对应两类「一改就坏」的历史坑：
-1. parse_issue()/parse_season() 对已知结构坑期次的输出形状——AGENTS 期数
-   结构坑的机器化：2024 第1期结论摘要式、2026 第20期判例一无前缀兜底、
-   官方 HTML 跨协议视频重复的去重口径；
-2. 提交版 cases-*.json 中**管线无法复现的人工数据**的存在性——2025 含
-   人工精修的对阵/赛事/结论申诉引语与 seq215 改判（重跑 parse 会覆盖丢失），
-   2026 seq195 与 2024 第1期的对阵是 classify_cases.py 赛季特判的产物。
-   把它们钉死：数据被管线意外覆写时这里第一时间爆红。
-
-两种跑法与 test_integrity.py 一致：裸跑逐项汇总 / pytest 独立收集。
-"""
+"""解析器回归，覆盖原始归档与人工校订。"""
 
 import json
 import sys

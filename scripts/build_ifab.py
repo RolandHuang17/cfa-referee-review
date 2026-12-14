@@ -9,7 +9,9 @@ cfa.ifab-en）；译文按 section id / block 英文标题 / FAQ id 平铺匹配
 
 import json
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
+from lib.translations import faq_pair, ifab_block, text_or
 from lib.theme import inject_theme, topbar, icon
 
 from lib.paths import IFAB_JSON, IFAB_ZH_JSON, SITE
@@ -150,8 +152,10 @@ def esc(s):
 def pair(zh, en, tag="span"):
     """双语成对输出：默认中文，英文原文开关打开后互换。"""
     if en:
-        return f'<{tag} class="zhv">{zh}</{tag}><{tag} class="en">{esc(en)}</{tag}>'
-    return f'<{tag} class="zhv">{zh}</{tag}>'
+        return (
+            f'<{tag} class="zhv">{esc(zh)}</{tag}><{tag} class="en">{esc(en)}</{tag}>'
+        )
+    return f'<{tag} class="zhv">{esc(zh)}</{tag}>'
 
 
 def warn_unmatched(msg):
@@ -160,27 +164,16 @@ def warn_unmatched(msg):
 
 def render_doc_body(blocks, zsec, where):
     """渲染 blocks（英文层）+ 译制层配对；zsec 为该文档的 zh 层 dict（可空）。"""
-    zblocks_all = (zsec or {}).get("blocks", {})
     body = ""
     for b in blocks:
         bh_en = b.get("h", "")
-        key = bh_en or "_head"  # 译制层：节首无子节内容存于 '_head'（裸列表）
-        zb = zblocks_all.get(key)
-        zh_bh, zitems = None, []
-        if zb is not None:
-            if isinstance(zb, list):
-                zitems = zb
-            else:
-                zh_bh = zb.get("h", bh_en)
-                zitems = zb.get("items", [])
-        else:
-            warn_unmatched(
-                f"ifab-zh 缺少{'子节' if bh_en else '节首'} {where}/{key}，回退英文"
-            )
+        zh_bh, zitems = ifab_block(b, zsec or {})
+        if not zitems and b.get("items"):
+            warn_unmatched(f"ifab-zh 子节未对齐 {where}/{bh_en or '_head'}，回退英文")
         if bh_en:
-            body += f"<h3>{pair(esc(zh_bh or bh_en), esc(bh_en), 'span')}</h3>"
+            body += f"<h3>{pair(zh_bh or bh_en, bh_en, 'span')}</h3>"
         en_items = b.get("items", [])
-        if zitems and len(zitems) == len(en_items):
+        if zitems:
             ul_open = False
             for zi, ei in zip(zitems, en_items):
                 if zi["k"] == "li" and not ul_open:
@@ -204,9 +197,9 @@ def render_doc_body(blocks, zsec, where):
         else:
             for ei in en_items:
                 if ei["k"] == "li":
-                    body += f'<ul><li class="en">{esc(ei["t"])}</li></ul>'
+                    body += f"<ul><li>{esc(ei['t'])}</li></ul>"
                 else:
-                    body += f'<p class="en">{esc(ei["t"])}</p>'
+                    body += f"<p>{esc(ei['t'])}</p>"
     return body
 
 
@@ -220,9 +213,9 @@ def build_page(data, zh):
     toc, secs = "", ""
     for s in sections:
         zsec = zh_sections.get(s["id"], {})
-        zh_h = zsec.get("h", "")
+        zh_h = text_or(zsec.get("h"))
         title = pair(
-            f"{esc(s.get('num', ''))}. {esc(zh_h or s['h'])}",
+            f"{s.get('num', '')}. {zh_h or s['h']}",
             f"{s.get('num', '')}. {s['h']}",
         )
         if not zh_h:
@@ -236,24 +229,24 @@ def build_page(data, zh):
         toc += '<span class="toc-g">配套协议与指南</span>'
     for ex in data.get("extras", []):
         zex = zh_extras.get(ex["id"], {})
-        zh_h = zex.get("h", "")
+        zh_h = text_or(zex.get("h"))
         if not zh_h:
             warn_unmatched(f"ifab-zh 缺少配套页 {ex['id']}，回退英文")
         toc += f'<a href="#{ex["id"]}">{esc(zh_h or ex["h"])}</a>'
         body = render_doc_body(ex.get("blocks", []), zex, ex["id"])
         for q in ex.get("faq", []):
-            zq = zex.get("faq", {}).get(q["id"])
+            zq = faq_pair(zex, q["id"])
             if zq:
-                qh = pair(esc(zq["q"]), esc(q["q"]), "span")
-                ah = pair(esc(zq["a"]), esc(q["a"]), "div")
+                qh = pair(zq["q"], q["q"], "span")
+                ah = pair(zq["a"], q["a"], "div")
             else:
                 warn_unmatched(f"ifab-zh 缺少配套页 FAQ {ex['id']}/{q['id']}")
-                qh = f'<span class="en">{esc(q["q"])}</span>'
-                ah = f'<div class="en">{esc(q["a"])}</div>'
+                qh = esc(q["q"])
+                ah = esc(q["a"])
             body += f'<details class="xfaq"><summary>{qh}</summary><div class="a">{ah}</div></details>'
         secs += (
             f'<section class="sec" id="{ex["id"]}">'
-            f"<h2>{pair(esc(zh_h or ex['h']), esc(ex['h']), 'span')}</h2>"
+            f"<h2>{pair(zh_h or ex['h'], ex['h'], 'span')}</h2>"
             f'<div class="panel">{body}</div></section>'
         )
     toc += '<a href="#faq">官方 FAQ 判例</a><a href="#links">配套材料与站内关联</a>'
@@ -261,15 +254,15 @@ def build_page(data, zh):
     faq_html = ""
     zh_used = set()
     for q in faq:
-        zq = zh_faq.get(q["id"])
+        zq = faq_pair(zh or {}, q["id"])
         if zq:
             zh_used.add(q["id"])
-            q_html = pair(esc(zq["q"]), esc(q["q"]), "span")
-            a_html = pair(esc(zq["a"]), esc(q["a"]), "div")
+            q_html = pair(zq["q"], q["q"], "span")
+            a_html = pair(zq["a"], q["a"], "div")
         else:
             warn_unmatched(f"ifab-zh 缺少 FAQ {q['id']}，回退英文")
-            q_html = f'<span class="en">{esc(q["q"])}</span>'
-            a_html = f'<div class="en">{esc(q["a"])}</div>'
+            q_html = esc(q["q"])
+            a_html = esc(q["a"])
         faq_html += f'<details id="faq-{q["id"]}"><summary>{q_html}</summary><div class="a">{a_html}</div></details>'
     for k in zh_faq:
         if k not in zh_used:
@@ -291,9 +284,7 @@ def build_page(data, zh):
     html = inject_theme(
         HTML.replace(
             "__TOPBAR__",
-            topbar(
-                active="ifab.html", stats="stats-2026.html", brand_sub="IFAB 统一尺度"
-            ),
+            topbar(active="ifab.html", brand_sub="IFAB 统一尺度"),
         )
         .replace("__I_EXTERNAL__", icon("external", 14))
         .replace("__I_LANG__", icon("globe", 14))
@@ -311,7 +302,7 @@ def build_page(data, zh):
         meta=meta_tags("ifab.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "ifab.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "ifab.html", html)
     print(
         f"生成 {SITE / 'ifab.html'}（{len(sections)} 节 / FAQ {len(faq)} 条 / 链接 {len(links)}）"
     )

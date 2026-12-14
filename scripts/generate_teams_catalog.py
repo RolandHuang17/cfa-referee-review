@@ -1,35 +1,31 @@
 # -*- coding: utf-8 -*-
-"""Build the complete team registry from both season datasets.
-
-Existing image files are retained as review-only records until a fixed source
-has been manually verified; pages therefore use the safe text badge for them.
-"""
+"""根据赛季判例和人工登记重建正式队伍目录。"""
 
 import json
 import re
-from urllib.parse import quote
 
+from lib.atomic_json import write_text
+from lib.crest_catalog import verified_paths, validate_catalog
+from lib.issue_sources import SEASONS
 from lib.paths import CRESTS_JSON, CREST_OVERRIDES_JSON, DATA, TEAMS_JSON
-from lib.team_names import ALIASES, PARENT
+from lib.team_names import normalize_name, PARENT
 
 
-def main():
-    # 人工核验的队徽成果登记在 crest_overrides.json，重建目录时不丢失
-    overrides = (
-        json.loads(CREST_OVERRIDES_JSON.read_text(encoding="utf-8"))
-        if CREST_OVERRIDES_JSON.exists()
-        else {}
-    )
+def build_catalog():
+    overrides = json.loads(CREST_OVERRIDES_JSON.read_text(encoding="utf-8"))
     teams = {}
-    for season in ("2024", "2025", "2026"):
+    for season in reversed(SEASONS):
         data = json.loads((DATA / f"cases-{season}.json").read_text(encoding="utf-8"))
         for case in data["cases"]:
             for raw in (case.get("home"), case.get("away")):
                 if not raw:
                     continue
-                name = ALIASES.get(raw, raw)
+                name = normalize_name(raw)
                 teams.setdefault(name, {"aliases": []})["aliases"].append(raw)
 
+    unknown = overrides.keys() - teams.keys()
+    if unknown:
+        raise ValueError(f"未登记的标准队名: {sorted(unknown)}")
     palette = [
         ("#0b4c8c", "#e9f2fb"),
         ("#9c2f2f", "#fbe9e7"),
@@ -44,45 +40,41 @@ def main():
         initials = re.sub(r"(俱乐部|足球俱乐部|队|女足)$", "", name)[:2] or name[:2]
         fg, bg = palette[index % len(palette)]
         ov = overrides.get(name, {})
-        old_path = ov.get("path")
+        status = ov.get("status", "fallback")
+        if status == "fallback":
+            ov = {}
         result[f"team-{index + 1:03d}"] = {
             "name": name,
             "aliases": aliases,
             "slug": f"team-{index + 1:03d}",
-            "path": old_path if old_path else None,
-            "source_url": ov.get(
-                "source_url",
-                f"https://zh.wikipedia.org/wiki/{quote(name)}" if old_path else "",
-            ),
-            "source_type": ov.get(
-                "source_type", "wikipedia-article" if old_path else ""
-            ),
-            "status": ov.get("status", "verified" if old_path else "fallback"),
+            "path": ov.get("path"),
+            "source_url": ov.get("source_url", ""),
+            "source_type": ov.get("source_type", ""),
+            "status": status,
             "initials": initials,
             "fg": fg,
             "bg": bg,
             "parent": PARENT.get(name),
         }
-    payload = {
+    problems = validate_catalog(result)
+    if problems:
+        raise ValueError("\n".join(problems))
+    return {
         "version": 1,
         "generated_from": [
-            "cases-2024.json",
-            "cases-2025.json",
-            "cases-2026.json",
+            *(f"cases-{season}.json" for season in reversed(SEASONS)),
             "crest_overrides.json",
         ],
         "teams": result,
     }
-    TEAMS_JSON.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    compat = {
-        item["name"]: item["path"] for item in result.values() if item.get("path")
-    }
-    CRESTS_JSON.write_text(
-        json.dumps(compat, ensure_ascii=False, indent=1), encoding="utf-8"
-    )
-    print(f"生成队伍目录: {len(result)} 个标准队名，全部使用可审计兜底状态")
+
+
+def main():
+    payload = build_catalog()
+    compat = verified_paths(payload["teams"])
+    write_text(TEAMS_JSON, json.dumps(payload, ensure_ascii=False, indent=2))
+    write_text(CRESTS_JSON, json.dumps(compat, ensure_ascii=False, indent=1))
+    print(f"生成队伍目录: {len(payload['teams'])} 队，已核验 {len(compat)} 支")
 
 
 if __name__ == "__main__":

@@ -2,8 +2,8 @@
 
 [中文文档](README.md) · This is the concise English overview.
 
-A fully offline-capable static site that archives **all 85 issues of the Chinese Football
-Association's official referee reviews (2024–2026 seasons, 627 cases with video)**,
+A fully offline-capable static site that archives **85 issues of the Chinese Football
+Association's official referee reviews (2024–2026 seasons, 627 cases, 629 videos)**,
 re-organized by a unified teaching taxonomy, plus:
 
 - **Per-team impact stats** (stats-2026/2025/2024.html) — every officially confirmed
@@ -19,16 +19,7 @@ re-organized by a unified teaching taxonomy, plus:
 - **Quiz mode** (quiz.html) — 842 questions with spaced repetition
   (Leitner scheduler), wrong-answer book, and Anki TSV export.
 
-## Key properties
-
-- **Zero runtime dependencies**: every page is a self-contained HTML file — double-click
-  `index.html` and it works offline. A lite text-only mode covers fully-online use.
-- **Reproducible pipeline**: Python (stdlib only) scrapes → parses → classifies →
-  builds. `python scripts/build_all.py` regenerates the whole site in seconds.
-- **Data contracts**: `schemas/` holds JSON Schemas for the core datasets; integrity
-  tests guard counts, cross-references, and translation-layer alignment.
-- **Discoverable**: sitemap/robots/Atom feed; PWA service worker makes the hosted
-  version readable offline.
+Each page works offline. For the hosted site, use lite mode to read case notes and follow links to official videos.
 
 ## Links
 
@@ -51,6 +42,4 @@ Or grab the lite site bundle (a few MB, no videos) from
 [Releases](https://github.com/RolandHuang17/cfa-referee-review/releases) —
 unzip and double-click `index.html`.
 
-Contributions welcome — translations ([guide](docs/translation-guide.md)),
-data corrections, and accessibility improvements. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for translations, data corrections, and accessibility improvements.

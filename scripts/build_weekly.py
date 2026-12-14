@@ -8,6 +8,7 @@
 页头/chips/搜索/年份分组骨架来自 lib/pagelib.py（sections 两级折叠模式）。
 """
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
@@ -52,7 +53,6 @@ __SEARCH_CSS__
 .show-h .org a{color:var(--brand);text-decoration:none;font-weight:600}
 .show-h .org a:hover{text-decoration:underline}
 .show-h .intro{font-size:13px;color:var(--ink2);line-height:1.8;margin:8px 0 0;max-width:72em}
-.badge{white-space:nowrap}
 .ecard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);
   padding:12px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;
   transition:border-color var(--t-fast) var(--ease)}
@@ -78,7 +78,7 @@ __TOPBAR__
 <header class="page-head">
   <div class="wrap">
     <h1>全球周更评议节目判例库</h1>
-    <div class="sub">七档官方周更/定期评议节目（苏格兰·土耳其·日本·英格兰·墨西哥·阿根廷·俄罗斯）的结构化期目索引：官方标题 / 精确或近似日期 / 时长 / 播放量 / 官方说明原文 + 中文译注 · 每期跳官方观看页 · 版权归各机构所有</div>
+    <div class="sub">按日期浏览各地官方评议节目与文章。每期附中文译注与官方链接，可查看原片或原文。</div>
     <div class="src-banner">__I_EXTERNAL__ YouTube 视频受官方条款约束不本地化，本页只收录元数据并跳转官方观看；数据核对日期 __CHECKED__</div>
     __SEARCHBAR__
   </div>
@@ -90,7 +90,7 @@ __TOPBAR__
   </div>
   __SECTIONS__
   <p class="empty" id="emptyTip">没有匹配的期目——换个关键词试试。</p>
-  <p class="foot">各节目内容版权归苏格兰足总 / 土耳其足协 / 日本 J 联赛 / Sky Sports·PGMOL / 墨西哥足协裁判委员会 / 阿根廷职业足球联赛 / 俄罗斯足协所有；本页仅收录标题、日期、时长、播放量与官方说明等元数据及官方观看链接（核对日期 __CHECKED__）。中文译注为学习社区策展，欢迎对照原片修订。日期带 ≈ 者由「N 周前」等相对时间按抓取日近似。</p>
+  <p class="foot">各节目内容版权归苏格兰足总 / 土耳其足协 / 日本 J 联赛 / Sky Sports·PGMOL / 墨西哥足协裁判委员会 / 阿根廷职业足球联赛 / 俄罗斯足协 / 乌克兰足协所有；本页仅收录标题、日期、时长、播放量与官方说明等元数据及官方观看链接（核对日期 __CHECKED__）。中文译注为学习社区策展，欢迎对照原片修订。日期带 ≈ 者由「N 周前」等相对时间按抓取日近似。</p>
 </div>
 <script>
 __FILTER_JS__
@@ -203,9 +203,7 @@ def build_page(data, zh):
     html = inject_theme(
         HTML.replace(
             "__TOPBAR__",
-            topbar(
-                active="weekly.html", stats="stats-2026.html", brand_sub="全球周更节目"
-            ),
+            topbar(active="weekly.html", brand_sub="全球周更节目"),
         )
         .replace("__I_EXTERNAL__", icon("external", 14))
         .replace("__SEARCHBAR__", searchbar("搜索期目标题 / 中文译注 / 官方说明…"))
@@ -222,7 +220,7 @@ def build_page(data, zh):
         meta=meta_tags("weekly.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "weekly.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "weekly.html", html)
     print(f"生成 {SITE / 'weekly.html'}（{len(eps)} 期 / {len(shows)} 节目）")
 
 

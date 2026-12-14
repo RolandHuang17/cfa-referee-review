@@ -8,6 +8,7 @@
 
 import json
 
+from lib.atomic_json import write_generated
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
@@ -135,9 +136,7 @@ def build_page(data):
     )
     tb = topbar(
         active="intl.html",
-        stats="stats-2026.html",
         brand_sub="国际评议导航",
-        seasons=("2026", "2025", "2024"),
     )
     html = inject_theme(
         HTML.replace("__TOPBAR__", tb)
@@ -151,7 +150,7 @@ def build_page(data):
         meta=meta_tags("intl.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "intl.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "intl.html", html)
     n = sum(len(g.get("resources", [])) for g in data.get("groups", []))
     print(f"生成 {SITE / 'intl.html'}（{len(data.get('groups', []))} 组 / {n} 个资源）")
 

@@ -7,13 +7,22 @@
 
 import json
 
+from lib.issue_sources import SEASONS
 from lib.paths import DATA, IFAB_JSON, IFAB_ZH_JSON, SCALE_JSON
-
-SEASONS = ("2026", "2025", "2024")
 
 
 def _read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def latest_issue_date(season=None) -> str:
+    days = (
+        issue["date"]
+        for year in ((season,) if season else SEASONS)
+        for issue in _read(DATA / f"cases-{year}.json")["issues"]
+    )
+    day = max(days)
+    return f"{day[:4]}-{day[4:6]}-{day[6:]}"
 
 
 def counts():

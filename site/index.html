@@ -128,18 +128,15 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"裁判学习一站式平台","url":"https://rolandhuang17.github.io/cfa-referee-review/","inLanguage":"zh-CN"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"中国足协裁判评议判例库（2024–2026）","description":"三赛季 85 期裁判评议全量判例：事件描述、申诉意见、评议组认定原文、教学分类与错漏判影响标注。","url":"https://rolandhuang17.github.io/cfa-referee-review/","inLanguage":"zh-CN","isAccessibleForFree":true,"license":"https://github.com/RolandHuang17/cfa-referee-review/blob/main/NOTICE.md","creator":{"@type":"Person","name":"Roland Huang"}}</script>
 <style data-cfa-theme>
-/* ============================================================
-   裁判学习平台 · 全站设计系统 (唯一权威样式层)
-   风格: 暖纸色编辑排版 (Anthropic 式) —— 米白纸底/墨色文字/
-   衬线大标题/陶土色点缀/发丝线边框/平面卡片
-   - 深色为暖炭色, [data-theme="light"] 切换浅色纸面
-   - 本文件由 scripts/lib/theme.py 以 style 标签内联注入全部生成页 head
-   - 各 builder 的页面 style 块只允许写页面专属布局, 禁止重定义
-     :root 颜色 token / 顶栏 / 按钮 / 徽章等共享组件
-   ============================================================ */
-
+/* 裁判学习平台 · 共享主题 */
 /* ---------- 设计 tokens ---------- */
 :root{
+  --fs:16px; --mark:rgba(255,214,90,.55);
+  --paper:#fff; --black:#000; --print-line:#999;
+  --projector:#0c0a08; --projector-title:#f3ead9; --projector-copy:#e8ddc8; --projector-hint:#8d8677;
+  --highlight-yellow:#ffe58f; --highlight-yellow-text:#3d3200; --highlight-yellow-tool:#5c4a00;
+  --highlight-green:#b7ebc8; --highlight-green-text:#0a4d24;
+  --highlight-red:#ffc2b8; --highlight-red-text:#7a1d10;
   /* 主题色: 陶土(clay)为品牌色, 红/绿/黄为判定语义色 */
   --brand:#a3502b; --brand-strong:#8f401f; --on-brand:#fdf6ef;
   --red:#b23a2e; --red-bg:rgba(178,58,46,.09); --red-line:rgba(178,58,46,.32);
@@ -553,7 +550,7 @@ html[data-hideans] #btnHideAns{background:var(--top-chip-on);color:var(--brand);
     <a class="ecard c-weekly" style="--i:12" href="weekly.html">
       <div class="icon"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg></div>
       <h2>周更评议节目</h2>
-      <p class="desc">全球七档官方评议节目的结构化期目索引（苏格兰/土耳其/日本/英格兰/墨西哥/阿根廷/俄罗斯）：官方说明原文 + 中文译注，逐期跳官方观看。</p>
+      <p class="desc">按期查阅各地官方评议节目与文章，对照官方说明和中文译注，打开原片或原文。</p>
       <div class="nums">
         <div><b>8</b><span>节目</span></div>
         <div><b>246</b><span>期目</span></div>
@@ -640,7 +637,7 @@ html[data-hideans] #btnHideAns{background:var(--top-chip-on);color:var(--brand);
 
   <div class="foot">
     <p>本站为裁判员教学研究用途 · 判罚认定权属于中国足协裁判委员会评议组 · 规则文本版权归 IFAB，译文使用须遵守 <a href="NOTICE.md">版权声明</a></p>
-    <p>构建于 2026-11-14 · 打开本目录即可离线使用，视频请放在 videos/ 文件夹 · 纯在线访问（如 GitHub Pages）无需下载视频，选上方「轻量版」即可</p>
+    <p>足协评议收录至 2026-11-11 · 打开本目录即可离线使用，视频请放在 videos/ 文件夹 · 纯在线访问（如 GitHub Pages）无需下载视频，选上方「轻量版」即可</p>
   </div>
 </div>
 <script>

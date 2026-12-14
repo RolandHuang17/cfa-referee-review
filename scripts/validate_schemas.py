@@ -1,28 +1,20 @@
 # -*- coding: utf-8 -*-
-"""数据 JSON 契约校验：schemas/*.schema.json × data/*.json（lib.jsonschema_lite 迷你校验器）。
-
-schema 是对外发布的数据契约（外部消费者可直接拿走），校验挂在 test_integrity
-与 CI——手改数据漏字段/拼错枚举值在这里第一时间爆红，而不是等到页面渲染。
-
-用法：python scripts/validate_schemas.py（打印报告，退出码即结论）
-      from validate_schemas import validate_all  # test_integrity 消费，返回问题列表
-"""
+"""检查全部入库数据契约，发现不符时返回非零状态。"""
 
 import json
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from lib.jsonschema_lite import validate  # noqa: E402
-from lib.paths import DATA, ROOT  # noqa: E402
+from lib.issue_sources import SEASONS
+from lib.jsonschema_lite import validate
+from lib.paths import DATA, ROOT
 
 SCHEMAS = ROOT / "schemas"
 
 # (schema 文件, 数据文件) 清单——cases/impact 按赛季三份共用同一 schema
 PAIRS = [
-    ("cases.schema.json", [f"cases-{s}.json" for s in ("2024", "2025", "2026")]),
-    ("impact.schema.json", [f"impact-{s}.json" for s in ("2024", "2025", "2026")]),
+    ("cases.schema.json", [f"cases-{s}.json" for s in SEASONS]),
+    ("impact.schema.json", [f"impact-{s}.json" for s in SEASONS]),
+    ("match-scores.schema.json", [f"match-scores-{s}.json" for s in SEASONS]),
     ("quiz-answers.schema.json", ["quiz-answers.json"]),
     ("weekly.schema.json", ["weekly.json"]),
 ]

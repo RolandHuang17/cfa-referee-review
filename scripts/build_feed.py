@@ -9,6 +9,8 @@
 import json
 from xml.sax.saxutils import escape
 
+from lib.atomic_json import write_generated
+from lib.issue_sources import SEASONS
 from lib.paths import DATA, SITE
 from lib.seo import SITE_NAME, SITE_URL
 
@@ -22,7 +24,7 @@ def _iso(d: str) -> str:
 
 def collect_entries():
     entries = []
-    for season in ("2026", "2025", "2024"):
+    for season in SEASONS:
         path = DATA / f"cases-{season}.json"
         if not path.exists():
             continue
@@ -75,7 +77,7 @@ def build_feed():
             "  </entry>",
         ]
     parts.append("</feed>")
-    (SITE / "feed.xml").write_text("\n".join(parts) + "\n", encoding="utf-8")
+    write_generated(SITE / "feed.xml", "\n".join(parts) + "\n")
     print(f"feed.xml 构建完成: {len(entries)} 条期目")
 
 

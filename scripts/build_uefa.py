@@ -1,26 +1,16 @@
 # -*- coding: utf-8 -*-
-"""生成 site/uefa.html：UEFA Clear Line 官方判例库（中文译制为主 + 英文原文辅助 + 逐例官方视频链接）
-
-数据来自 data/uefa.json（fetch_uefa.py 抓取并提交，CI 无网络依赖照常重建）；
-中文译文来自 data/uefa-zh.json（翻译层，与抓取管线解耦——fetch_uefa.py parse 会整体
-覆写 uefa.json，译文绝不能写进去）。构建时防御式合并：组按 key 匹配、准则按块序
-对齐（块数/条数不符该组回退英文）、判例按 id 匹配，未命中保持英文并打印构建警告。
-页面默认纯中文，页头「英文原文」开关（localStorage cfa.uefa-en）切换显示英文原文。
-视频为 Akamai token 门禁 HLS，无法本地化/热链，且官方分享页实测
-X-Frame-Options: DENY（2026-10 探测）→ 卡片为纯文字 + 「在 UEFA 官网观看」外链；
-EMBED 开关保留（若 UEFA 未来放开嵌入，一行切换为卡片内 iframe）。
-"""
+"""生成双语 UEFA 判例页，视频链接到官方分享页。"""
 
 import json
 
+from lib.atomic_json import write_generated
+from lib.issue_sources import SEASONS
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
-from lib.paths import DATA, SITE, UEFA_JSON
+from lib.paths import SITE, UEFA_JSON, UEFA_ZH_JSON
 
-ZH_JSON = DATA / "uefa-zh.json"
 SOURCE_URL = "https://www.uefa.com/running-competitions/refereeing/clear-line/"
-EMBED = False  # UEFA 分享页 X-Frame-Options: DENY（实测），纯链接模式
 
 HTML = r"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -91,10 +81,6 @@ html[data-uefa-en] ul.en{display:block}
   font-size:13.5px;font-weight:600;text-decoration:none}
 .watch:hover{background:var(--brand-strong);border-color:var(--brand-strong);color:var(--on-brand)}
 .hdate{font-size:12px;color:var(--faint);margin-left:10px}
-.uefa-frame{position:relative;width:100%;max-width:880px;aspect-ratio:16/9;
-  background:#000;border-radius:var(--r-md);overflow:hidden;margin-top:12px}
-.uefa-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-html[data-lite] .uefa-frame{display:none}
 @media (max-width:900px){
   .layout{grid-template-columns:minmax(0,1fr)}
   .gnavs{position:static;flex-direction:row;flex-wrap:wrap}
@@ -156,10 +142,10 @@ def esc(s):
 
 
 def load_zh():
-    if not ZH_JSON.exists():
+    if not UEFA_ZH_JSON.exists():
         return None
     try:
-        return json.loads(ZH_JSON.read_text(encoding="utf-8"))
+        return json.loads(UEFA_ZH_JSON.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         print(f"⚠ uefa-zh.json 解析失败，按无译文处理: {e}")
         return None
@@ -254,12 +240,6 @@ def build_page(data):
             title_en = (
                 f'<p class="htitle-en en">{esc(ten)}</p>' if (tcn and ten) else ""
             )
-            frame = ""
-            if EMBED:
-                frame = (
-                    f'<div class="uefa-frame"><iframe src="{esc(it["url"])}" loading="lazy" '
-                    f'allowfullscreen title="{esc(ten)}"></iframe></div>'
-                )
             caption = (
                 f'<p class="hcap">{esc(it["caption"])}</p>' if it.get("caption") else ""
             )
@@ -270,7 +250,7 @@ def build_page(data):
             )
             cards += f"""<article class="hcard" id="{anchor}c{i}">
   <div class="hhead"><span class="hid">#{i}</span><h3>{esc(tcn or ten)}</h3></div>
-  {title_en}{frame}{caption}
+  {title_en}{caption}
   <a class="watch" href="{esc(it["url"])}" target="_blank" rel="noopener noreferrer">{icon("play", 13)} 在 UEFA 官网观看 {icon("external", 13)}</a>{date}
 </article>"""
         if cn_name:
@@ -283,9 +263,8 @@ def build_page(data):
         )
     tb = topbar(
         active="uefa.html",
-        stats="stats-2026.html",
         brand_sub="UEFA Clear Line",
-        seasons=("2024", "2025", "2026"),
+        seasons=tuple(reversed(SEASONS)),
         lite_btn=True,
     )
     src_link = f'<a href="{SOURCE_URL}" target="_blank" rel="noopener noreferrer">前往 UEFA Clear Line 官方发布页</a>'
@@ -298,9 +277,9 @@ def build_page(data):
         meta=meta_tags("uefa.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "uefa.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "uefa.html", html)
     n = sum(len(g["items"]) for g in groups)
-    print(f"生成 {SITE / 'uefa.html'}（{len(groups)} 组 / {n} 例，EMBED={EMBED}）")
+    print(f"生成 {SITE / 'uefa.html'}（{len(groups)} 组 / {n} 例）")
 
 
 def main():

@@ -4,27 +4,10 @@
 
 import json
 import re
-import sys
 import time
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(errors="replace")
-
 from lib import safe_http as S
-from lib.paths import CRESTS_DIR, TEAMS_JSON
-
-S.ALLOWED_HOSTS |= {
-    "zh.wikipedia.org",
-    "en.wikipedia.org",
-    "commons.wikimedia.org",
-    "upload.wikimedia.org",
-    "thumb.wikimedia.org",
-}
-PREFER = re.compile(r"logo|crest|队徽|徽标|shield|football.?club|\.fc\b|\.f\.c", re.I)
-NOISE = re.compile(
-    r"flag|kit|stadium|map|icon|commons|wikimedia|nike|adidas|ball|sponsor|jersey|shirt",
-    re.I,
-)
+from lib.crest_candidates import Candidate, collect, score_image
 
 
 def api(host, params):
@@ -43,16 +26,6 @@ def api(host, params):
             continue
         raise RuntimeError(last)
     raise RuntimeError(last)
-
-
-def score_image(title, team):
-    if NOISE.search(title) or not PREFER.search(title):
-        return None
-    score = 4 if re.search(r"logo|crest|队徽", title, re.I) else 2
-    key = re.sub(r"(足球俱乐部|足球俱乐部有限公司|足球俱乐部股份)$", "", team)
-    if key[:2] in title:
-        score += 2
-    return score
 
 
 def commons_candidates(team):
@@ -107,7 +80,10 @@ def enwiki_candidates(team):
         key=lambda x: x.get("index", 999),
     )
     best = None
+    best_score = 0
     for page in pages:
+        if not page.get("title"):
+            continue
         images = api(
             "en.wikipedia.org",
             {
@@ -127,7 +103,8 @@ def enwiki_candidates(team):
                 ):
                     continue
                 score = score_image(title, team)
-                if score and (best is None or score > best[1]):
+                if score and score > best_score:
+                    best_score = score
                     best = (
                         "en.wikipedia.org",
                         title,
@@ -144,6 +121,7 @@ def image_url(host, title):
             "format": "json",
             "titles": title,
             "prop": "imageinfo",
+            "redirects": "1",
             "iiprop": "url",
             "iiurlwidth": "240",
         },
@@ -154,52 +132,17 @@ def image_url(host, title):
     return None
 
 
+def discover(team: str):
+    picked = commons_candidates(team) or enwiki_candidates(team)
+    if not picked:
+        return None
+    host, title, source = picked
+    url = image_url(host, title)
+    return Candidate(title, source, url) if source and url else None
+
+
 def main():
-    payload = json.loads(TEAMS_JSON.read_text(encoding="utf-8"))
-    updated = 0
-    for item in payload["teams"].values():
-        if item.get("status") == "verified":
-            continue
-        picked = None
-        try:
-            picked = commons_candidates(item["name"]) or enwiki_candidates(item["name"])
-        except Exception as exc:
-            print(f"SKIP {item['name']}: {exc}")
-            continue
-        if not picked:
-            print(f"SKIP {item['name']}: no candidate")
-            continue
-        try:
-            host, title, source = picked
-            url = image_url(host, title)
-            if not url or not url.startswith("https://"):
-                continue
-            filename = f"{item['slug']}.png"
-            dest = CRESTS_DIR / filename
-            _, size = S.download(url, dest, timeout=20, retries=1)
-            if size < 1500:
-                dest.unlink(missing_ok=True)
-                print(f"SKIP {item['name']}: too small")
-                continue
-            item.update(
-                {
-                    "path": f"assets/crests/{filename}",
-                    "status": "verified",
-                    "source_url": source,
-                    "source_type": "wikipedia-image",
-                }
-            )
-            updated += 1
-            print(f"OK {item['name']} <- {title}")
-        except Exception as exc:
-            print(f"SKIP {item['name']}: {exc}")
-        TEAMS_JSON.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-    TEAMS_JSON.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(f"第二轮自动补充完成: 新增 {updated} 个候选(待人工目检)")
+    collect(discover)
 
 
 if __name__ == "__main__":

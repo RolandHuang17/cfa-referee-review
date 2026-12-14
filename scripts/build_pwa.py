@@ -1,16 +1,10 @@
 # -*- coding: utf-8 -*-
-"""生成 PWA 离线层：manifest.webmanifest + icon.svg + sw.js（在线版专用）。
-
-设计约束：
-- file:// 双击打开的离线用法完全不受影响——SW 注册在 theme.py 注入的片段里，
-  且本身有 http(s) 协议判断，file:// 下静默跳过；
-- sw.js 缓存策略：页面导航 network-first（发布后用户第一时间拿到新版，断网回退
-  缓存）、静态资源 stale-while-revalidate、videos/ 与外域一律不碰（30GB 视频绝不进缓存）；
-- 缓存名带部署路径与内容摘要，激活时只清理本部署旧版本缓存。
-"""
+"""生成 PWA 清单、图标及按发布路径隔离的离线缓存。"""
 
 import hashlib
 
+from lib.atomic_json import write_generated
+from lib.pages import PAGE_FILES
 from lib.paths import SITE
 
 MANIFEST = """{
@@ -105,18 +99,21 @@ self.addEventListener("fetch", e => {
 """
 
 
-def main():
+def cache_version() -> str:
     digest = hashlib.sha256()
-    for page in sorted(SITE.glob("*.html")):
-        if page.name != "404.html":
-            digest.update(page.name.encode("utf-8"))
-            digest.update(page.read_bytes())
-    ts = digest.hexdigest()[:16]
-    (SITE / "manifest.webmanifest").write_text(MANIFEST, encoding="utf-8")
-    (SITE / "icon.svg").write_text(ICON_SVG, encoding="utf-8")
-    (SITE / "sw.js").write_text(
-        SW_TEMPLATE.replace("__BUILD_TS__", ts), encoding="utf-8"
-    )
+    for part in (SW_TEMPLATE, MANIFEST, ICON_SVG):
+        digest.update(part.encode("utf8"))
+    for name in sorted(PAGE_FILES):
+        digest.update(name.encode("utf-8"))
+        digest.update((SITE / name).read_text(encoding="utf-8").encode("utf-8"))
+    return digest.hexdigest()[:16]
+
+
+def main():
+    ts = cache_version()
+    write_generated(SITE / "manifest.webmanifest", MANIFEST)
+    write_generated(SITE / "icon.svg", ICON_SVG)
+    write_generated(SITE / "sw.js", SW_TEMPLATE.replace("__BUILD_TS__", ts))
     print(f"PWA 离线层构建完成: manifest + icon.svg + sw.js（缓存版本 {ts}）")
 
 

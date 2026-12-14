@@ -1,7 +1,6 @@
 name: Release
 
 # 打 tag（v*）即发版：构建 + 测试 + 打包轻量站点 zip 附到 GitHub Release。
-# 发版流程见 docs/add-new-season.md 与 AGENTS.md（赛季收尾打 tag，如 v2026.10.0）。
 on:
   push:
     tags: ["v*"]
@@ -28,6 +27,8 @@ jobs:
           ruff format --check scripts tests
       - name: Build static site
         run: python scripts/build_all.py
+      - name: Check committed build outputs
+        run: git diff --exit-code --stat -- site data
       - name: Verify project
         run: python -m pytest tests/ -q
       - name: Package lite site bundle
@@ -39,7 +40,4 @@ jobs:
           files: dist/*.zip
           generate_release_notes: true
           body: |
-            轻量站点包（不含视频与尺度海报，解压后双击 index.html 即可用；需要视频运行
-            `python scripts/download_videos_parallel.py <赛季>` 下载，尺度海报在
-            `python scripts/build_all.py` 后由原包复原）。
-            完整说明见 README。
+            解压后双击 `index.html` 即可学习。轻量包不含视频与尺度海报，下载方法见仓库首页。

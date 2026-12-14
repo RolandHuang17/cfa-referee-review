@@ -327,8 +327,7 @@ def approx_date(text: str, today: datetime) -> str:
 
 def parse_rss(txt: str) -> list:
     """YouTube Atom feed → [{id,title,date,date_src,url,desc,views,length}]"""
-    head = txt[:4096].lower()
-    if len(txt) > RSS_MAX or "<!doctype" in head or "<!entity" in head:
+    if len(txt) > RSS_MAX or re.search(r"<!\s*(?:doctype|entity)\b", txt, re.I):
         return []  # 拒绝带 DTD/实体的文档与超大输入，防 XML 实体扩展
     try:
         root = ET.fromstring(txt.encode("utf-8"))

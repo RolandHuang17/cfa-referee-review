@@ -2,26 +2,10 @@
 """补充人工目录中缺失的队徽，候选图必须来自明确的 Wikimedia 页面。"""
 
 import json
-import re
-import sys
 import time
 
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(errors="replace")
-
 from lib import safe_http as S
-from lib.paths import CRESTS_DIR, TEAMS_JSON
-
-S.ALLOWED_HOSTS |= {
-    "zh.wikipedia.org",
-    "upload.wikimedia.org",
-    "commons.wikimedia.org",
-    "thumb.wikimedia.org",
-}
-PREFER = re.compile(r"logo|crest|队徽|徽标|shield|football.?club|\.fc\b|\.f\.c", re.I)
-NOISE = re.compile(
-    r"flag|kit|stadium|map|icon|commons|wikimedia|nike|adidas|ball|sponsor", re.I
-)
+from lib.crest_candidates import Candidate, collect, score_image
 
 
 def api(params):
@@ -40,15 +24,6 @@ def api(params):
             continue
         raise RuntimeError(last)
     raise RuntimeError(last)
-
-
-def score_image(title, team):
-    if NOISE.search(title) or not PREFER.search(title):
-        return None
-    score = 4 if re.search(r"logo|crest|队徽", title, re.I) else 2
-    if team[:2] in title:
-        score += 2
-    return score
 
 
 def own_article_images(team):
@@ -75,10 +50,10 @@ def own_article_images(team):
 def candidate(team):
     # 优先且仅用本队词条图片：跨页面混选曾让名队队徽(如北京国安)覆盖目标队
     images, article = own_article_images(team)
-    for title in images:
-        score = score_image(title, team)
-        if score:
-            return (score, title, article)
+    ranked = ((score_image(title, team) or 0, title) for title in images)
+    score, title = max(ranked, key=lambda item: item[0], default=(0, ""))
+    if score:
+        return score, title, article
     # 本队词条无队徽时才回退搜索池，且图片标题必须含队名，杜绝跨俱乐部误配
     data = api(
         {
@@ -116,6 +91,7 @@ def image_url(title):
             "format": "json",
             "titles": title,
             "prop": "imageinfo",
+            "redirects": "1",
             "iiprop": "url",
             "iiurlwidth": "240",
         }
@@ -126,61 +102,20 @@ def image_url(title):
     return None
 
 
+def discover(team: str):
+    picked = candidate(team)
+    if not picked:
+        return None
+    _, title, article = picked
+    url = image_url(title)
+    if not (article and url):
+        return None
+    source = f"https://zh.wikipedia.org/wiki/{S.safe_urlencode(article)}"
+    return Candidate(title, source, url)
+
+
 def main():
-    payload = json.loads(TEAMS_JSON.read_text(encoding="utf-8"))
-    updated = 0
-    for item in payload["teams"].values():
-        if item.get("status") == "verified":
-            continue
-        existing = CRESTS_DIR / f"{item['slug']}.png"
-        if existing.exists() and existing.stat().st_size > 1500:
-            item.update(
-                {
-                    "path": f"assets/crests/{existing.name}",
-                    "status": "verified",
-                    "source_url": f"https://zh.wikipedia.org/wiki/{S.safe_urlencode(item['name'])}",
-                    "source_type": "wikipedia-image",
-                }
-            )
-            print(f"OK {item['name']} <- existing downloaded image")
-            TEAMS_JSON.write_text(
-                json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-            )
-            continue
-        try:
-            picked = candidate(item["name"])
-            if not picked:
-                print(f"SKIP {item['name']}: no explicit crest candidate")
-                continue
-            url = image_url(picked[1])
-            if not url or not url.startswith("https://"):
-                continue
-            filename = f"{item['slug']}.png"
-            dest = CRESTS_DIR / filename
-            _, size = S.download(url, dest, timeout=20, retries=1)
-            if size < 1500:
-                dest.unlink(missing_ok=True)
-                continue
-            item.update(
-                {
-                    "path": f"assets/crests/{filename}",
-                    "status": "verified",
-                    "source_url": f"https://zh.wikipedia.org/wiki/{S.safe_urlencode(picked[2])}",
-                    "source_type": "wikipedia-image",
-                }
-            )
-            updated += 1
-            print(f"OK {item['name']} <- {picked[1]}")
-        except Exception as exc:  # 网络波动只跳过当前队伍
-            print(f"SKIP {item['name']}: {exc}")
-        TEAMS_JSON.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        time.sleep(0.1)
-    TEAMS_JSON.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(f"在线补充完成: 新增 {updated} 个队徽")
+    collect(discover)
 
 
 if __name__ == "__main__":

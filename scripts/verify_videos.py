@@ -1,91 +1,61 @@
-# -*- coding: utf-8 -*-
-"""下载完成后的最终校验：
-1. 改名第27期文章遗留的两个视频文件（i27c02-2/3 -> i26c02-2/i26c07-2）
-2. 核对每个视频文件大小与服务器Content-Length一致
-3. 报告缺失/损坏文件（可重跑 download_videos_parallel.py 补齐）
-"""
+"""逐个核对本地视频大小与官方响应，未能核实的文件单列。"""
 
-import json
 import sys
-
+from lib.atomic_json import write_json
+from lib.paths import LOCAL_LOGS, SITE_VIDEOS
 from lib.safe_http import head_size
+from lib.videos import season_videos
 
-from lib.paths import DATA, LOCAL_LOGS, SITE_VIDEOS
+LEGACY_2025 = {
+    "2025/i26c02-2.mp4": "2025/i27c02-2.mp4",
+    "2025/i26c07-2.mp4": "2025/i27c02-3.mp4",
+}
 
-SEASON = sys.argv[1] if len(sys.argv) > 1 else "2025"
-VID = SITE_VIDEOS / SEASON
 
-
-def rename_legacy():
-    pairs = {"i27c02-2.mp4": "i26c02-2.mp4", "i27c02-3.mp4": "i26c07-2.mp4"}
-    for old, new in pairs.items():
-        o, n = VID / old, VID / new
-        if o.exists() and not n.exists():
-            o.rename(n)
-            print(f"改名 {old} -> {new}")
-        elif o.exists() and n.exists():
-            if o.stat().st_size == n.stat().st_size:
-                o.unlink()
-                print(f"删除重复 {old}")
-            else:
-                print(f"警告: {old} 与 {new} 并存且大小不同，请人工检查")
+def verify(videos):
+    missing, mismatch, unknown = [], [], []
+    names = {item.file for item in videos}
+    for url, name in videos:
+        path = SITE_VIDEOS / name
+        old = LEGACY_2025.get(name)
+        if not path.is_file() and (
+            not old or old in names or not (SITE_VIDEOS / old).is_file()
+        ):
+            missing.append(name)
+            continue
+        remote = head_size(url)
+        if remote is None or remote <= 0:
+            unknown.append(name)
+            continue
+        if not path.is_file():
+            legacy = SITE_VIDEOS / old
+            if legacy.stat().st_size != remote:
+                missing.append(name)
+                continue
+            legacy.rename(path)
+            print(f"改名 {old} → {name}")
+        size = path.stat().st_size
+        if size != remote:
+            mismatch.append((name, size, remote))
+    return {
+        "ok": len(videos) - len(missing) - len(mismatch) - len(unknown),
+        "missing": missing,
+        "mismatch": mismatch,
+        "unknown": unknown,
+    }
 
 
 def main():
-    rename_legacy()
-    data = json.loads((DATA / f"cases-{SEASON}.json").read_text(encoding="utf-8"))
-    need = {}
-    for c in data["cases"]:
-        for f in c["video_files"]:
-            need.setdefault(f, c["seq"])
-    missing, size_mismatch, ok = [], [], 0
-    for f in sorted(need):
-        p = (
-            VID / f.split("/", 1)[-1]
-        )  # video_files 自带 "2025/"、"2024/" 前缀，去掉避免双拼
-        if not p.exists():
-            missing.append(f)
-            continue
-        remote = head_size(
-            "https://videooss.thecfa.cn/upload/video/" + _remote_path(data, f)
-        )
-        local = p.stat().st_size
-        if remote and remote != local:
-            size_mismatch.append((f, local, remote))
-        elif remote is None:
-            print(f"  ? {f}: 无法获取远端大小(本地{local / 1e6:.1f}MB)")
-            ok += 1
-        else:
-            print(f"  √ {f} {local / 1e6:.1f}MB")
-            ok += 1
-    print(f"\n校验完成: 完整{ok} 缺失{len(missing)} 大小不符{len(size_mismatch)}")
-    if missing:
-        print("缺失:", missing)
-        print("-> 重跑 scripts/download_videos_parallel.py 可补齐")
-    if size_mismatch:
-        print("大小不符:", size_mismatch)
-        print("-> 删除对应 .mp4 后重跑下载脚本修复")
-    LOCAL_LOGS.mkdir(parents=True, exist_ok=True)
-    (LOCAL_LOGS / "verify_result.json").write_text(
-        json.dumps(
-            {"missing": missing, "mismatch": size_mismatch, "ok": ok},
-            ensure_ascii=False,
-            indent=1,
-        ),
-        encoding="utf-8",
+    year = sys.argv[1] if len(sys.argv) > 1 else "2025"
+    videos = season_videos(year)
+    result = verify(videos)
+    log = LOCAL_LOGS / "verify_result.json"
+    write_json(log, {"season": year, **result})
+    print(
+        f"{year} 已核验 {result['ok']}/{len(videos)}，缺失 {len(result['missing'])}，大小不符 {len(result['mismatch'])}，无法核实 {len(result['unknown'])}，明细 {log}"
     )
-
-
-def _remote_path(data, fname):
-    """从当前赛季数据反查视频URL路径"""
-    for c in data["cases"]:
-        if fname in c["video_files"]:
-            i = c["video_files"].index(fname)
-            return c["video_urls"][i].replace(
-                "https://videooss.thecfa.cn/upload/video/", ""
-            )
-    raise KeyError(fname)
+    return result["ok"] != len(videos)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,23 +1,21 @@
 # -*- coding: utf-8 -*-
-"""生成各赛季合集页 season-2025.html / season-2024.html（单文件离线可用）
-布局: 单行顶栏 | 侧栏(分类/判定) | 播放列表(密集行) | 详情区(大视频+全文)
-内存: 详情区唯一<video>, 选中即载入, 切换即替换
-用法: python build_page.py [2025] [2024]   # 不带参数=两个赛季都构建
-"""
+"""生成指定赛季的离线合集页，省略赛季时生成全部。"""
 
 import json
 import re
+from lib.atomic_json import write_generated
 from lib.issue_notes import ISSUE_NOTES
 import sys
-from datetime import date
 
+from lib.case_fields import competition
+from lib.impact import round_number, match_key, has_score
 from lib.crest_catalog import load_catalog, normalize_team
 from lib.seo import meta_tags
 from lib.theme import inject_theme, icon, js_icons, topbar
 from lib.xlinks import resolve as resolve_xlinks
 
 from lib.paths import DATA, SITE
-from lib.site_stats import counts
+from lib.site_stats import latest_issue_date, counts
 
 _COUNTS = counts()
 
@@ -62,16 +60,6 @@ SEASONS = {
         "lastKey": "cfa2024.last",
     },
 }
-# comp 安全网归一（parse_issues 已修复，此处兜底）
-COMP_ALIAS = {
-    "中超": "中超联赛",
-    "中甲": "中甲联赛",
-    "中乙": "中乙联赛",
-    "女超": "女超联赛",
-    "女甲": "女甲联赛",
-    "运动会": "全运会",
-}
-
 CATEGORY_ORDER = [
     ("handball", "手球犯规", "✋"),
     ("offside", "越位", "🚩"),
@@ -144,19 +132,15 @@ VAR_NAME = {"correct": "VAR正确", "wrong": "VAR错误", "none": ""}
 
 
 def rule_context(case, scores, editions):
-    match = re.search(r"第(\d+)轮", case.get("round", ""))
-    round_no = match.group(1) if match else "0"
-    key = "|".join(
-        (
-            case.get("comp", ""),
-            round_no,
-            normalize_team(case.get("home", "")),
-            normalize_team(case.get("away", "")),
-        )
+    key = match_key(
+        competition(case),
+        round_number(case.get("round", "")),
+        case.get("home"),
+        case.get("away"),
     )
     record = scores.get(key, {})
     day = record.get("date", "")
-    if record.get("source") == "待补" or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+    if not has_score(record) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
         return {"date": "", "edition": "", "source": ""}
     applicable = [e for e in editions if e["effective"] <= day]
     if not applicable:
@@ -172,27 +156,12 @@ def build_data(season):
     editions = json.loads((DATA / "rule-editions.json").read_text(encoding="utf-8"))
     cases = []
     for c in data["cases"]:
-        comp = COMP_ALIAS.get(c.get("comp", ""), c.get("comp", ""))
-        if not comp:
-            mi = c.get("match_info", "")
-            for k, v in (
-                ("中超", "中超联赛"),
-                ("中甲", "中甲联赛"),
-                ("中乙", "中乙联赛"),
-                ("女超", "女超联赛"),
-                ("女甲", "女甲联赛"),
-                ("足协杯", "中国足协杯"),
-                ("运动会", "全运会"),
-            ):
-                if k in mi:
-                    comp = v
-                    break
         cases.append(
             {
                 "seq": c["seq"],
                 "issue": c["issue"],
                 "no": c["no"],
-                "comp": comp,
+                "comp": competition(c),
                 "round": c.get("round", ""),
                 "home": normalize_team(c.get("home", "")),
                 "away": normalize_team(c.get("away", "")),
@@ -246,7 +215,7 @@ def build_data(season):
         "issueNotes": ISSUE_NOTES.get(season, {}),
         "verdictNames": VERDICT_NAME,
         "varNames": VAR_NAME,
-        "built": date.today().isoformat(),
+        "latestIssue": latest_issue_date(season),
     }
 
 
@@ -353,7 +322,7 @@ body.sb-off .sidebar{display:none}
   font-family:var(--font-display);font-size:21px;font-weight:700;line-height:1.5;letter-spacing:.3px}
 .d-head .match .crest{height:24px}
 .d-video{max-width:960px;margin:13px auto 6px;position:relative}
-.d-video video{width:100%;aspect-ratio:16/9;background:#000;border-radius:var(--r-md);display:block}
+.d-video video{width:100%;aspect-ratio:16/9;background:var(--black);border-radius:var(--r-md);display:block}
 .vhint{font-size:12px;color:var(--faint);text-align:center;margin:2px 0 0}
 .vsw-row{display:flex;gap:8px;margin:9px 0 2px}
 .vsw{padding:3px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card2);
@@ -527,15 +496,15 @@ html[data-lite] .v-acts{display:none}
 .ch-bar span{color:var(--ink2)}
 .ch-bar b{color:var(--brand)}
 /* 放映模式覆盖层 */
-.present{position:fixed;inset:0;z-index:100;background:#0c0a08;display:flex;flex-direction:column;
+.present{position:fixed;inset:0;z-index:100;background:var(--projector);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:14px;padding:24px}
 .present .pr-stage{width:min(96vw,1200px);display:flex;justify-content:center}
-.present .pr-stage video{width:100%;max-height:66vh;background:#000;border-radius:8px}
-.present .pr-title{color:#f3ead9;font-size:20px;font-weight:600;text-align:center}
-.present .pr-ans{max-width:900px;color:#e8ddc8;font-size:16px;line-height:1.9;text-align:center;
+.present .pr-stage video{width:100%;max-height:66vh;background:var(--black);border-radius:8px}
+.present .pr-title{color:var(--projector-title);font-size:20px;font-weight:600;text-align:center}
+.present .pr-ans{max-width:900px;color:var(--projector-copy);font-size:16px;line-height:1.9;text-align:center;
   padding:0 16px;transition:opacity .2s}
 .present .pr-ans.hidden{visibility:hidden}
-.present .pr-hint{color:#8d8677;font-size:12.5px}
+.present .pr-hint{color:var(--projector-hint);font-size:12.5px}
 .present .pr-exit{position:absolute;top:18px;right:18px}
 @media print{.present,.ch-bar,.v-acts{display:none !important}}
 </style>
@@ -1289,7 +1258,7 @@ document.getElementById("noteView").addEventListener("click", e=>{
   const v = document.getElementById("dvid");
   if (!v || !v.currentSrc) return;
   v.currentTime = +a.dataset.sec;
-  try { v.play(); } catch(_) {}
+  playVideo(v);
   v.scrollIntoView({behavior:"smooth", block:"center"});
 });
 document.getElementById("btnNoteTime").addEventListener("click", ()=>{
@@ -1376,7 +1345,7 @@ document.getElementById("nvList").addEventListener("click", e=>{
     const sec = +tm.dataset.sec;
     setTimeout(()=>{
       const v = document.getElementById("dvid");
-      if (v && v.currentSrc){ v.currentTime = sec; try { v.play(); } catch(_) {} }
+      if (v && v.currentSrc){ v.currentTime = sec; playVideo(v); }
     }, 350);
   }
 });
@@ -1535,6 +1504,15 @@ function presentRefresh(){
   ans.textContent = `${VN[c.v]}——${c.conclusion.replace(/^对于此判[例罚]，评议组[^：]*认为：/,"").trim()}`;
   ans.classList.toggle("hidden", !prRevealed);
 }
+async function playVideo(video){
+  try {
+    await video.play();
+  } catch (error) {
+    // 切换视频会中止上次播放。网络和媒体错误由播放器的 error 处理。
+    if (error.name === "NotAllowedError") vkeyTip("请点击播放按钮");
+    else if (error.name !== "AbortError" && !video.error) vkeyTip("当前视频无法播放");
+  }
+}
 function openPresent(){
   if (LITE){ vkeyTip("轻量版无视频窗口，切回完整版可用"); return; }
   const c = bySeq[state.sel];
@@ -1545,7 +1523,7 @@ function openPresent(){
   document.getElementById("prStage").appendChild(wrap);
   document.getElementById("presentLayer").style.display = "";
   presentRefresh();
-  try { document.getElementById("dvid").play(); } catch(_) {}
+  playVideo(document.getElementById("dvid"));
 }
 function closePresent(){
   if (!presentOn) return;
@@ -1620,7 +1598,7 @@ document.addEventListener("keydown", e=>{
   }
   // 放映模式快捷键：空格 播放/暂停 · Enter 揭示/收起认定 · Esc 退出（↑↓ 沿用下方通用导航）
   if (presentOn){
-    if (e.key===" "){ e.preventDefault(); const pv=document.getElementById("dvid"); if(pv){ try{ pv.paused?pv.play():pv.pause(); }catch(_){} } return; }
+    if (e.key===" "){ e.preventDefault(); const pv=document.getElementById("dvid"); if (pv) pv.paused ? playVideo(pv) : pv.pause(); return; }
     if (e.key==="Enter"){ e.preventDefault(); prRevealed=!prRevealed; presentRefresh(); return; }
     if (e.key==="Escape"){ closePresent(); return; }
   }
@@ -1710,43 +1688,27 @@ document.getElementById("seenCount").textContent = Object.keys(seen).length;
     }
   } catch(_) {}
 }
-{ // 支持 #cat-<分类id> 深链（来自 rules 页「相关判例」反链 / 全站搜索页）
-  const cm = location.hash.match(/^#cat-([\w-]+)$/);
-  if (cm && CATS.some(k=>k.id===cm[1])){
-    state.cat = cm[1];
-    document.querySelectorAll(".cat-item").forEach(x=>
-      x.classList.toggle("on", x.dataset.cat===cm[1]));
-  }
-}
-applyFilter();
-{ // 支持 #case-N 锚点与 ?case=N 挑战深链（来自 stats.html / 挑战链接）
-  const targetSeq = initialHashSeq || window.initialTargetSeq || null;
-  const target = targetSeq ? bySeq[+targetSeq] : null;
-  if (target && !visibleCases().some(x=>x.seq===target.seq)) {
-    // 目标判例被当前筛选挡住时，清空各筛选（锚点跳转优先）
-    state.cat = target.category; state.v = ""; state.issue = ""; state.q = "";
-    state.comp = ""; state.team = ""; state.path = null;
+function openTarget(seq){
+  const cat = (location.hash.match(/^#cat-([\w-]+)$/)||[])[1];
+  const target = bySeq[+seq];
+  const namedCategory = cat && CATS.some(k=>k.id===cat);
+  if (namedCategory || (target && !visibleCases().some(x=>x.seq===target.seq))){
+    Object.assign(state, {cat:namedCategory ? cat : target.category, v:"", issue:"",
+      q:"", comp:"", team:"", fav:null, path:null});
     fSearch.value = "";
     renderPaths();
-    document.querySelectorAll(".cat-item").forEach(x=>
-      x.classList.toggle("on", x.dataset.cat===target.category));
+    renderCats();
     document.querySelectorAll(".ver-item").forEach(x=>
       x.classList.toggle("on", x.dataset.v===""));
-    applyFilter();
   }
-  const list = visibleCases();
-  if (target && bySeq[target.seq]) {
-    select(target.seq);
-    const row = document.querySelector(`.prow[data-seq="${target.seq}"]`);
-    if (row) row.scrollIntoView({block:"center"});
-  } else if (list.length) {
-    select(list[0].seq, false);
-  }
+  if (target) { flushNote(); state.sel = target.seq; }
+  applyFilter();
+  if (target) select(target.seq);
 }
-// 同文档hash变化（如页面内跳转/前进后退）时同步选中
+openTarget(initialHashSeq || window.initialTargetSeq);
 window.addEventListener("hashchange", () => {
   const m = location.hash.match(/^#case-(\d+)$/);
-  if (m && bySeq[+m[1]] && state.sel !== +m[1]) select(+m[1]);
+  if (m || location.hash.startsWith("#cat-")) openTarget(m && m[1]);
 });
 </script>
 </body>
@@ -1802,7 +1764,7 @@ def build_season(season):
     )
     SITE.mkdir(parents=True, exist_ok=True)
     out = SITE / cfg["out"]
-    out.write_text(html, encoding="utf-8")
+    write_generated(out, html)
     print(
         f"[{season}] 生成 {out}  ({len(html.encode('utf-8')) / 1024:.0f} KB, "
         f"{len(data['cases'])}判例)"
@@ -1810,7 +1772,7 @@ def build_season(season):
 
 
 def main():
-    seasons = sys.argv[1:] or ["2026", "2025", "2024"]
+    seasons = sys.argv[1:] or list(SEASONS)
     for season in seasons:
         if season not in SEASONS:
             raise SystemExit(f"未知赛季: {season}（可选: {'/'.join(SEASONS)}）")

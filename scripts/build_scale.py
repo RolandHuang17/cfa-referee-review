@@ -11,6 +11,7 @@
 原包路径见 PACKAGES; 不在仓库内(第三方库会被安全钩子拦截), 缺失时复用已提取的 data/scale.json。
 """
 
+import argparse
 import json
 import re
 import shutil
@@ -18,6 +19,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import unquote
 
+from lib.atomic_json import write_generated
+from lib.case_fields import DECISION_ORDER, ordered_decisions
+from lib.issue_sources import SEASONS
 from lib.seo import meta_tags
 from lib.theme import inject_theme, topbar, icon
 
@@ -404,20 +408,6 @@ GROUP_ORDER = [
     "视频助理裁判",
     "25/26规则变更",
 ]
-DECISION_ORDER = [
-    "不犯规",
-    "间接任意球",
-    "直接任意球",
-    "罚球点球",
-    "不出牌",
-    "黄牌",
-    "红牌",
-    "不越位犯规",
-    "干扰比赛",
-    "越位犯规",
-    "干扰对方队员",
-    "越位位置获得利益",
-]
 
 
 def sort_groups(groups):
@@ -470,7 +460,7 @@ HTML = r"""<!DOCTYPE html>
 .hid{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--brand);
   border:1px solid var(--line);border-radius:6px;padding:1px 9px;background:var(--card2)}
 .hhead h3{margin:0;font-size:16.5px;font-weight:600}
-.hvideo video{width:100%;max-width:880px;aspect-ratio:16/9;background:#000;
+.hvideo video{width:100%;max-width:880px;aspect-ratio:16/9;background:var(--black);
   border-radius:var(--r-md);display:block}
 .hfallback{display:flex;align-items:center;justify-content:center;min-height:120px;
   padding:18px;border:1px dashed var(--brand);border-radius:var(--r-md);
@@ -608,14 +598,7 @@ def build_page(data):
                 for h in g["items"]:
                     chips = "".join(
                         f'<span class="dchip{" on" if d["active"] else ""}">{d["label"]}</span>'
-                        for d in sorted(
-                            h["decision"],
-                            key=lambda x: (
-                                DECISION_ORDER.index(x["label"])
-                                if x["label"] in DECISION_ORDER
-                                else 99
-                            ),
-                        )
+                        for d in ordered_decisions(h["decision"])
                     )
                     extra = ""
                     if h["note"]:
@@ -641,9 +624,8 @@ def build_page(data):
         secs += f'<div class="sblock{" on" if i == 0 else ""}" data-season="{s}" id="content{i}">{sec}</div>'
     tb = topbar(
         active="scale.html",
-        stats="stats-2026.html",
         brand_sub="统一判罚尺度",
-        seasons=("2024", "2025", "2026"),
+        seasons=tuple(reversed(SEASONS)),
         lite_btn=True,
     )
     banner = "".join(
@@ -661,7 +643,7 @@ def build_page(data):
         meta=meta_tags("scale.html"),
     )
     SITE.mkdir(parents=True, exist_ok=True)
-    (SITE / "scale.html").write_text(html, encoding="utf-8")
+    write_generated(SITE / "scale.html", html)
     n = sum(
         len(g["items"])
         for s in seasons
@@ -672,6 +654,13 @@ def build_page(data):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--from-json", action="store_true", help="只从已入库的尺度数据生成页面"
+    )
+    if parser.parse_args().from_json:
+        build_page(json.loads(SCALE_JSON.read_text(encoding="utf-8")))
+        return
     legacy_migrate()
     data = {}
     if SCALE_JSON.exists():

@@ -1,13 +1,5 @@
 # -*- coding: utf-8 -*-
-"""站点完整性断言：页面自包含、数据计数、内部链接、队徽目录。
-
-两种跑法，检查项完全一致：
-  python tests/test_integrity.py   逐项打印 PASS/FAIL，末尾汇总全部问题，退出码即结论
-  python -m pytest tests/          每个 check 独立报告
-
-fail-collecting：每个 check 把问题攒进局部 list 再一次性 assert，所以一次运行
-就能看到全部问题，不必修一个跑一遍。CI 走前一种，退出码非零即拦截部署。
-"""
+"""站点与数据完整性检查。直接运行汇总问题，pytest 按检查项报告。"""
 
 import json
 import re
@@ -20,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from lib.crest_catalog import load_catalog, normalize_team, validate_catalog  # noqa: E402
+from lib.issue_sources import ISSUE_URL, SEASONS  # noqa: E402
 from lib.pages import PAGE_FILES  # noqa: E402
 from lib.paths import DATA, SITE  # noqa: E402
 from lib.site_stats import cheatsheet_count, counts, quiz_counts  # noqa: E402
@@ -27,7 +20,6 @@ from lib.team_names import ALIASES  # noqa: E402
 
 # 页面清单唯一权威源在 scripts/lib/pages.py（sitemap/搜索/SEO 同源），此处只消费
 PAGES = PAGE_FILES
-SEASONS = ("2024", "2025", "2026")
 # 每季期望值（人工复核后的基准，改动判例分类或解析需同步更新）
 EXPECTED = {
     "2024": (160, 161, {"wrong": 60, "correct": 99, "pending": 1}),
@@ -285,7 +277,7 @@ def test_quiz_bank_pool():
 def test_impact_and_scores_consistency():
     """impact/scores 数据护栏：键落在 wrong 判例、items 属对阵双方、队名已归一化、比分键无孤儿。
 
-    队名归一是 AGENTS 硬约束 6：impact/scores 必须存标准名（未归一名会让 stats 页
+    impact/scores 必须存标准名（未归一名会让 stats 页
     查不到队徽、与 season 页队名不一致）。覆盖缺口由各 make_impact 脚本的覆盖率断言负责。
     """
     problems = []
@@ -482,42 +474,27 @@ def test_weekly_ifab_data_sanity():
     print("weekly/ifab/hns 数据与中文层校验通过")
 
 
-def test_issue_url_tables_in_sync():
-    """硬约束 7 的自动化：fetch_issues.ISSUES 与 parse_issues.ISSUE_URL 是同一套 URL 的两份拷贝。
-
-    两脚本均带 __main__ guard，直接 import 取表比对；不一致 = 加新期时漏同步一处，
-    会在抓取或解析时静默漏期。顺带断言表中每期都已有官方页面存档。"""
-    import fetch_issues
-    import parse_issues
-
+def test_issue_sources_match_archives():
     problems = []
-    for season in sorted(set(fetch_issues.ISSUES) | set(parse_issues.ISSUE_URL)):
-        left = fetch_issues.ISSUES.get(season, {})
-        right = parse_issues.ISSUE_URL.get(season, {})
-        if set(left) != set(right):
-            problems.append(
-                f"{season} 两 URL 表期数不一致: fetch_issues={sorted(left)} "
-                f"parse_issues={sorted(right)}"
-            )
-            continue
-        for no in sorted(left):
-            if fetch_issues.BASE + left[no][0] != right[no]:
-                problems.append(
-                    f"{season} 第{no}期 URL 不一致: {left[no][0]} vs {right[no]}"
-                )
-        archived = {
-            int(m.group(1))
-            for f in (DATA / "issues" / season).glob("issue_*.html")
-            for m in [re.match(r"issue_(\d+)\.html", f.name)]
-            if m
-        }
-        missing = sorted(set(left) - archived)
-        if missing:
-            problems.append(
-                f"{season} URL 表中的期尚未抓取存档: {missing}（先跑 fetch_issues）"
-            )
+    for season, urls in ISSUE_URL.items():
+        data = json.loads((DATA / f"cases-{season}.json").read_text(encoding="utf-8"))
+        archive = DATA / "issues" / season
+        if {p.name for p in archive.glob("issue_*.html")} != {
+            f"issue_{n:02d}.html" for n in urls
+        }:
+            problems.append(f"{season} 归档与登记期次不一致")
+        expected = [(n, urls[n]) for n in range(1, len(urls) + 1) if n in urls]
+        if len(set(urls.values())) != len(urls) or len(expected) != len(urls):
+            problems.append(f"{season} 期号不连续或 URL 重复")
+        if [(r["no"], r["url"]) for r in data["issues"]] != expected:
+            problems.append(f"{season} cases 期号或 URL 与登记不一致")
+        for row in data["issues"]:
+            if (
+                not row["url"].startswith("https://www.thecfa.cn/")
+                or f"/{row['date']}/" not in row["url"]
+            ):
+                problems.append(f"{season} 第{row['no']}期来源或日期有误")
     _finish(problems)
-    print("两 URL 表同步且每期均有存档")
 
 
 def test_uefa_rfef_conmebol_zh_aligned():
@@ -792,7 +769,7 @@ def test_pwa_offline_layer():
 
 
 def test_bat_file_gbk_encoded():
-    """硬约束 4：启动合集网页.bat 必须存为 GBK（cmd 按 ANSI 码页解析，UTF-8 会乱码中断）。"""
+    """启动合集网页.bat 必须存为 GBK（cmd 按 ANSI 码页解析，UTF-8 会乱码中断）。"""
     raw = (ROOT / "启动合集网页.bat").read_bytes()
     problems = []
     if raw.startswith(b"\xef\xbb\xbf"):
@@ -902,7 +879,7 @@ CHECKS = [
     test_site_pages_in_sync_with_data,
     test_quiz_bank_pool,
     test_weekly_ifab_data_sanity,
-    test_issue_url_tables_in_sync,
+    test_issue_sources_match_archives,
     test_uefa_rfef_conmebol_zh_aligned,
     test_data_conform_to_schemas,
     test_xlinks_references_resolve,
